@@ -1,0 +1,28 @@
+{{define "content"}}
+{{template "header" .}}
+<section class="list">
+{{if .Tags}}
+  <nav class="tagbar">
+    <a href="/{{.Section}}" class="{{if not .ActiveTag}}active{{end}}">all</a>
+    {{range .Tags}}
+    <a href="/{{$.Section}}?tag={{.}}" class="{{if eq . $.ActiveTag}}active{{end}}">{{.}}</a>
+    {{end}}
+  </nav>
+{{end}}
+{{if .Articles}}
+  <ul class="entries">
+  {{range .Articles}}
+    <li>
+      <a class="entry" href="/{{.Section}}/{{.Slug}}">
+        <span class="date">{{.DateStr}}</span>
+        <span class="etitle">{{.Title}}</span>
+      </a>
+      {{with .Blurb}}<p class="blurb">{{.}}</p>{{end}}
+    </li>
+  {{end}}
+  </ul>
+{{else}}
+  <p class="empty">nothing here yet.</p>
+{{end}}
+</section>
+{{end}}

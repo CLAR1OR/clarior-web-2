@@ -1,0 +1,16 @@
+services:
+  clarior:
+    build: .
+    image: clarior
+    container_name: clarior
+    restart: unless-stopped
+    # Reverse proxy terminates TLS and forwards to this port.
+    ports:
+      - "8080:8080"
+    environment:
+      # Set this to your real domain so RSS links are absolute.
+      BASE_URL: "https://clarior.example.com"
+    volumes:
+      # scp your .md files (and images) into ./content on the host.
+      # The file-watcher rebuilds within ~1s — just refresh the page.
+      - ./content:/content:ro

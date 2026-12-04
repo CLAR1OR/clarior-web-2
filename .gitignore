@@ -1,0 +1,10 @@
+# compiled binary
+/clarior
+/out
+
+# local agent settings
+.claude/
+
+# fetched at build time (see scripts/fetch-assets.sh)
+/static/vendor/fonts/
+/static/vendor/katex/
