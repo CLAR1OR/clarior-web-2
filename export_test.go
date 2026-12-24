@@ -43,6 +43,17 @@ func TestExportWritesCoreFiles(t *testing.T) {
 	)
 }
 
+func TestExportPublishesNoteWithoutFrontmatter(t *testing.T) {
+	out := exportFixture(t, fixtureDir, "https://example.org")
+	page, err := os.ReadFile(filepath.Join(out, "thoughts", "bare", "index.html"))
+	if err != nil {
+		t.Fatalf("bare.md not exported: %v", err)
+	}
+	if !strings.Contains(string(page), "<title>Bare Note") {
+		t.Errorf("bare page has no title \"Bare Note\":\n%s", page)
+	}
+}
+
 func TestExportOmitsDrafts(t *testing.T) {
 	out := exportFixture(t, fixtureDir, "https://example.org")
 	err := filepath.WalkDir(out, func(path string, d fs.DirEntry, err error) error {

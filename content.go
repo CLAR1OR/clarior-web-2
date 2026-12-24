@@ -36,13 +36,13 @@ type Page struct {
 }
 
 type frontmatter struct {
-	Title string      `yaml:"title"`
-	Date  string      `yaml:"date"`
-	Tags  stringList  `yaml:"tags"`
-	Tag   string      `yaml:"tag"`
-	Blurb string      `yaml:"blurb"`
-	Slug  string      `yaml:"slug"`
-	Draft bool        `yaml:"draft"`
+	Title string     `yaml:"title"`
+	Date  string     `yaml:"date"`
+	Tags  stringList `yaml:"tags"`
+	Tag   string     `yaml:"tag"`
+	Blurb string     `yaml:"blurb"`
+	Slug  string     `yaml:"slug"`
+	Draft bool       `yaml:"draft"`
 
 	// AstroPaper-style aliases, so existing posts work unchanged.
 	PubDatetime string `yaml:"pubDatetime"`
@@ -169,26 +169,21 @@ func (s *Store) Reload() error {
 		}
 		fm, body := splitFrontmatter(raw)
 
-		htmlBody, err := renderMarkdown(body)
-		if err != nil {
-			log.Printf("render %s: %v", path, err)
-			return nil
-		}
-
 		rel, _ := filepath.Rel(s.dir, path)
 		base := strings.ToLower(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
 
 		// Top-level about.md / projects.md are standalone pages.
 		if dir := filepath.Dir(rel); dir == "." && (base == "about" || base == "projects") {
+			htmlBody, err := renderMarkdown(body)
+			if err != nil {
+				log.Printf("render %s: %v", path, err)
+				return nil
+			}
 			pages[base] = &Page{Name: base, HTML: htmlBody}
 			return nil
 		}
 
 		section := sectionOf(fm, rel)
-		if section == "" {
-			log.Printf("skip %s: no thoughts/stories tag and not about/projects", rel)
-			return nil
-		}
 
 		if fm.Draft {
 			return nil
@@ -209,7 +204,14 @@ func (s *Store) Reload() error {
 			title = firstHeading(body)
 		}
 		if title == "" {
-			title = slug
+			title = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+		}
+		body = stripTitleH1(body, title)
+
+		htmlBody, err := renderMarkdown(body)
+		if err != nil {
+			log.Printf("render %s: %v", path, err)
+			return nil
 		}
 
 		a := &Article{
@@ -281,7 +283,7 @@ func sectionOf(fm frontmatter, rel string) string {
 			return "stories"
 		}
 	}
-	return ""
+	return "thoughts" // default section: nothing is skipped
 }
 
 func splitFrontmatter(raw []byte) (frontmatter, []byte) {
@@ -331,14 +333,66 @@ func parseDate(s, path string) time.Time {
 	return time.Time{}
 }
 
+// stripTitleH1 drops the first non-empty line of body when it is an H1 equal
+// to title (case-insensitive, trimmed), so the page does not show the title
+// twice.
+func stripTitleH1(body []byte, title string) []byte {
+	rest := body
+	for len(rest) > 0 {
+		line, next, _ := bytes.Cut(rest, []byte("\n"))
+		if len(bytes.TrimSpace(line)) == 0 {
+			rest = next
+			continue
+		}
+		if h, ok := h1Text(string(line)); ok && strings.EqualFold(h, strings.TrimSpace(title)) {
+			return next
+		}
+		break
+	}
+	return body
+}
+
+// firstHeading returns the text of the first ATX H1 ("# Title") outside
+// fenced code blocks, or "".
 func firstHeading(body []byte) string {
+	fence := ""
 	for _, line := range strings.Split(string(body), "\n") {
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "#") {
-			return strings.TrimSpace(strings.TrimLeft(line, "# "))
+		if fence, _ = trackFence(fence, line); fence != "" {
+			continue
+		}
+		if h, ok := h1Text(line); ok {
+			return h
 		}
 	}
 	return ""
+}
+
+// h1Text reports whether line is an ATX H1 and returns its trimmed text.
+func h1Text(line string) (string, bool) {
+	line = strings.TrimSpace(line)
+	if line != "#" && !strings.HasPrefix(line, "# ") {
+		return "", false
+	}
+	return strings.TrimSpace(strings.TrimRight(strings.TrimSpace(line[1:]), "#")), true
+}
+
+// trackFence updates the open fence marker ("" = outside a fenced code
+// block) for one line. isFence is true when the line itself opens or closes
+// a fence.
+func trackFence(open, line string) (fence string, isFence bool) {
+	t := strings.TrimLeft(line, " ")
+	for _, m := range []string{"```", "~~~"} {
+		if !strings.HasPrefix(t, m) {
+			continue
+		}
+		switch {
+		case open == "":
+			return m, true
+		case open == m:
+			return "", true
+		}
+	}
+	return open, false
 }
 
 func sortByDateDesc(a []*Article) {

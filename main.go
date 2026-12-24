@@ -187,10 +187,24 @@ func env(key, def string) string {
 	return def
 }
 
+// translit maps common non-ASCII letters to ASCII before slug filtering, so
+// "Über Größe" becomes "ueber-groesse" instead of "ber-gre".
+var translit = strings.NewReplacer(
+	"ä", "ae", "ö", "oe", "ü", "ue", "ß", "ss", "æ", "ae", "œ", "oe",
+	"à", "a", "á", "a", "â", "a", "ã", "a", "å", "a",
+	"ç", "c",
+	"è", "e", "é", "e", "ê", "e", "ë", "e",
+	"ì", "i", "í", "i", "î", "i", "ï", "i",
+	"ñ", "n",
+	"ò", "o", "ó", "o", "ô", "o", "õ", "o", "ø", "o",
+	"ù", "u", "ú", "u", "û", "u",
+	"ý", "y", "ÿ", "y",
+)
+
 // sanitizeSlug derives a URL-safe slug from a filename.
 func sanitizeSlug(name string) string {
 	base := strings.TrimSuffix(filepath.Base(name), filepath.Ext(name))
-	base = strings.ToLower(base)
+	base = translit.Replace(strings.ToLower(base))
 	var b strings.Builder
 	for _, r := range base {
 		switch {
