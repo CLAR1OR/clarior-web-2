@@ -19,6 +19,7 @@ type Meta struct {
 	Title  string
 	Page   string // body class page-<Page>: "home" | "list" | "note" | "page" | "404"
 	Active string // "notes" | "essays" | "about" | "projects" | ""
+	Math   bool   // the page has math and loads KaTeX
 	Nav    []NavLink
 }
 
@@ -156,17 +157,21 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 		}{meta("list", t+"s", t+"s"), notesOfType(notes, t)}})
 	}
 	for _, a := range notes {
+		m := meta("note", a.Title, a.Type+"s")
+		m.Math = a.Math
 		files = append(files, siteFile{path: a.Slug + "/index.html", kind: "article", data: struct {
 			Meta
 			Article *Article
-		}{meta("note", a.Title, a.Type+"s"), a}})
+		}{m, a}})
 	}
 	for _, name := range []string{"about", "projects"} {
 		if p := s.Page(name); p != nil {
+			m := meta("page", name, name)
+			m.Math = p.Math
 			files = append(files, siteFile{path: name + "/index.html", kind: "page", data: struct {
 				Meta
 				HTML template.HTML
-			}{meta("page", name, name), p.HTML}})
+			}{m, p.HTML}})
 		}
 	}
 

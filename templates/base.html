@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{with .Meta.Title}}{{.}} · ruben{{else}}ruben{{end}}</title>
 <link rel="stylesheet" href="/static/css/style.css">
-<link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
 <link rel="alternate" type="application/rss+xml" title="ruben" href="/feed.xml">
+{{- if .Meta.Math}}
+<link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
 <script defer src="/static/vendor/katex/katex.min.js"></script>
 <script defer src="/static/vendor/katex/auto-render.min.js"
   onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+{{- end}}
 </head>
 <body class="page-{{.Meta.Page}}">
 <header class="site-header">

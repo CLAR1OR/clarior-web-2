@@ -203,3 +203,26 @@ func assertMissing(t *testing.T, out string, rels ...string) {
 		}
 	}
 }
+
+// KaTeX (CSS + ~280 kB JS) loads only on pages whose HTML has math.
+func TestKatexLoadsOnlyOnPagesWithMath(t *testing.T) {
+	dir := t.TempDir()
+	writeNote(t, dir, "inline.md", "---\ntitle: Inline\ndate: 2026-01-01\n---\nThe score $f_t - o_t$ squared.\n")
+	writeNote(t, dir, "block.md", "---\ntitle: Block\ndate: 2026-01-02\n---\n$$\nBS = \\frac{1}{N}\n$$\n")
+	writeNote(t, dir, "plain.md", "---\ntitle: Plain\ndate: 2026-01-03\n---\nNo math here, it costs 5 dollars.\n")
+	writeNote(t, dir, "about.md", "About with $x$.\n")
+	out := exportFixture(t, dir, "https://example.org")
+	for _, rel := range []string{"inline/index.html", "block/index.html", "about/index.html"} {
+		page := readOut(t, out, rel)
+		for _, want := range []string{"katex.min.css", "katex.min.js", "auto-render.min.js"} {
+			if !strings.Contains(page, want) {
+				t.Errorf("%s has math but does not load %s", rel, want)
+			}
+		}
+	}
+	for _, rel := range []string{"plain/index.html", "index.html", "notes/index.html", "essays/index.html", "404.html"} {
+		if page := readOut(t, out, rel); strings.Contains(page, "katex") {
+			t.Errorf("%s has no math but loads KaTeX:\n%s", rel, page)
+		}
+	}
+}

@@ -30,6 +30,7 @@ type Article struct {
 	Backlinks  []Backlink
 	Tended     []time.Time // days with a substantial edit, oldest first
 	HTML       template.HTML
+	Math       bool   // HTML has math: the page loads KaTeX
 	Body       string // markdown body as rendered (comments and title H1 removed)
 
 	rel       string    // path relative to the content dir
@@ -46,6 +47,7 @@ func (a *Article) UpdatedStr() string { return a.Updated.Format("2006-01-02") }
 type Page struct {
 	Name string
 	HTML template.HTML
+	Math bool
 }
 
 type frontmatter struct {
@@ -330,14 +332,14 @@ func (s *Store) Reload() error {
 			log.Printf("render %s.md: %v", name, err)
 			continue
 		}
-		pages[name] = &Page{Name: name, HTML: h}
+		pages[name] = &Page{Name: name, HTML: h, Math: hasMath(h)}
 	}
 	for _, a := range notes {
 		h, linked, err := renderNote([]byte(a.Body), idx)
 		if err != nil {
 			log.Printf("render %s: %v", a.rel, err)
 		}
-		a.HTML, a.links = h, linked
+		a.HTML, a.links, a.Math = h, linked, hasMath(h)
 	}
 	invertLinks(notes)
 

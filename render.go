@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"html/template"
+	"strings"
 
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	mathjax "github.com/litao91/goldmark-mathjax"
@@ -62,4 +63,11 @@ func renderNote(src []byte, x *linkIndex) (template.HTML, []outLink, error) {
 		return "", nil, err
 	}
 	return template.HTML(buf.String()), linked, nil
+}
+
+// hasMath reports whether rendered HTML contains math from the MathJax
+// extension (inline \(..\) or display \[..\]), which KaTeX then renders.
+func hasMath(h template.HTML) bool {
+	return strings.Contains(string(h), `<span class="math inline">`) ||
+		strings.Contains(string(h), `<span class="math display">`)
 }
