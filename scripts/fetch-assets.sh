@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Downloads JetBrains Mono, IBM Plex Sans + KaTeX into static/vendor/ so the browser never
-# makes third-party requests. Run automatically during the Docker build; you
-# can also run it locally before `go build`.
+# makes third-party requests. They are embedded into the binary, so run this
+# before `go build` / `go run .`; install/install-publisher.sh runs it when
+# a file is missing.
 set -euo pipefail
 
 KATEX_VERSION="0.16.11"

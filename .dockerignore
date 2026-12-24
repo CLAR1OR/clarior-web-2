@@ -1,7 +1,0 @@
-.git
-.gitignore
-README.md
-clarior
-/out
-static/vendor/fonts
-static/vendor/katex
