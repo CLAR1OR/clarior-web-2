@@ -226,3 +226,44 @@ func TestKatexLoadsOnlyOnPagesWithMath(t *testing.T) {
 		}
 	}
 }
+
+// Link previews and search results: description from the blurb,
+// OpenGraph title and type; every page has the favicon.
+func TestHeadHasDescriptionOpenGraphAndFavicon(t *testing.T) {
+	dir := t.TempDir()
+	writeNote(t, dir, "with.md", "---\ntitle: A \"Quoted\" Note\nblurb: what it is about\ndate: 2026-01-01\n---\nText.\n")
+	writeNote(t, dir, "without.md", "---\ntitle: No Blurb\ndate: 2026-01-02\n---\nText.\n")
+	out := exportFixture(t, dir, "https://example.org")
+
+	with := readOut(t, out, "with/index.html")
+	for _, want := range []string{
+		`<meta name="description" content="what it is about">`,
+		`<meta property="og:title" content="A &#34;Quoted&#34; Note">`,
+		`<meta property="og:description" content="what it is about">`,
+		`<meta property="og:type" content="article">`,
+	} {
+		if !strings.Contains(with, want) {
+			t.Errorf("note with blurb lacks %s:\n%s", want, with)
+		}
+	}
+	without := readOut(t, out, "without/index.html")
+	if strings.Contains(without, `name="description"`) || strings.Contains(without, "og:description") {
+		t.Errorf("note without blurb must not have a description:\n%s", without)
+	}
+	home := readOut(t, out, "index.html")
+	for _, want := range []string{`<meta property="og:title" content="ruben">`, `<meta property="og:type" content="website">`} {
+		if !strings.Contains(home, want) {
+			t.Errorf("home lacks %s:\n%s", want, home)
+		}
+	}
+	for _, c := range []struct{ rel, href string }{
+		{"index.html", "./static/favicon.svg"},
+		{"with/index.html", "../static/favicon.svg"},
+		{"notes/index.html", "../static/favicon.svg"},
+	} {
+		if page := readOut(t, out, c.rel); !strings.Contains(page, `<link rel="icon" href="`+c.href+`" type="image/svg+xml">`) {
+			t.Errorf("%s lacks the favicon link to %s:\n%s", c.rel, c.href, page)
+		}
+	}
+	assertExists(t, out, "static/favicon.svg")
+}

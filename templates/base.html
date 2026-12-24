@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{with .Meta.Title}}{{.}} · ruben{{else}}ruben{{end}}</title>
+{{- with .Meta.Desc}}
+<meta name="description" content="{{.}}">
+{{- end}}
+<meta property="og:title" content="{{with .Meta.Title}}{{.}}{{else}}ruben{{end}}">
+<meta property="og:type" content="{{if eq .Meta.Page "note"}}article{{else}}website{{end}}">
+{{- with .Meta.Desc}}
+<meta property="og:description" content="{{.}}">
+{{- end}}
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/style.css">
 <link rel="alternate" type="application/rss+xml" title="ruben" href="/feed.xml">
 {{- if .Meta.Math}}
