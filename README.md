@@ -125,19 +125,25 @@ no rebuild command.
 
 ## Static export (GitHub Pages)
 
-GitHub Pages cannot run the Go server, so the binary can render the whole site
+The site is live at https://rubenheller.com (GitHub Pages, `gh-pages` branch).
+GitHub Pages cannot run the Go server, so the binary renders the whole site
 to static files instead:
 
 ```sh
 bash scripts/fetch-assets.sh          # fonts + KaTeX (once)
-BASE_URL=https://clarior.github.io/clarior-web-2 go run . -export out
+BASE_URL=https://rubenheller.com go run . -export out
 ```
 
 `out/` contains the full site (directory-per-page layout, relative links so it
-works under any base path, `?tag=` filters as real pages, feeds, media).
-The `.github/workflows/deploy.yml` workflow does this on every push to `master`
-and publishes `out/` to GitHub Pages. When you connect a custom domain, update
-`BASE_URL` in the workflow (and add the domain as `CNAME` / Pages setting).
+works under any base path, `?tag=` filters as real pages, feeds, media, and a
+`CNAME` file when `BASE_URL` is a custom domain).
+
+`bash scripts/deploy-pages.sh` runs the export and replaces the `gh-pages`
+branch with it (finds `go` on PATH or in `~/go-toolchain/bin/go`).
+
+DNS for `rubenheller.com` is at Cloudflare. Keep both records (`@`, `www`) on
+"DNS only" (proxy off), otherwise GitHub cannot issue or renew the TLS
+certificate.
 
 ## How it's built
 
