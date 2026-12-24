@@ -72,7 +72,7 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-if ! CONTENT_DIR="$GARDEN_DIR" BASE_URL="$BASE_URL" "$BIN" -export "$TMP/out" >"$TMP/stdout" 2>"$TMP/stderr"; then
+if ! CONTENT_DIR="$GARDEN_DIR" BASE_URL="$BASE_URL" "$BIN" -export "$TMP/out" -state "$GARDEN_DIR/.garden/state.json" >"$TMP/stdout" 2>"$TMP/stderr"; then
     # Go log lines start with "YYYY/MM/DD HH:MM:SS "; drop that and the
     # random temp dir so the same failure hashes the same on every tick.
     sed -e 's#^[0-9/]* [0-9:]* ##' -e "s#$TMP#<tmp>#g" "$TMP/stderr" | tail -n 1 >"$TMP/err"

@@ -382,6 +382,25 @@ func TestPublishReportsExportError(t *testing.T) {
 	}
 }
 
+// P2.3: the publisher keeps first-seen and edit dates in the garden
+// (GARDEN_DIR/.garden/state.json), and that file never triggers a deploy.
+func TestPublishKeepsStateInTheGarden(t *testing.T) {
+	e := newPubEnv(t)
+	e.note("a.md", "One.\n")
+	e.run()
+	data, err := os.ReadFile(filepath.Join(e.garden, ".garden", "state.json"))
+	if err != nil || !strings.Contains(string(data), `"a"`) {
+		t.Fatalf("state.json: %v\n%s", err, data)
+	}
+	e.run()
+	if got := e.pushes(); got != 1 {
+		t.Errorf("pushes = %d, want 1 (writing the state is no change)", got)
+	}
+	if _, ok := e.ghPages("media/.garden/state.json"); ok {
+		t.Error("state.json published under /media/")
+	}
+}
+
 // Saving a draft under _wip/ (never published) must not trigger a deploy.
 func TestPublishIgnoresUnderscoreDrafts(t *testing.T) {
 	e := newPubEnv(t)
