@@ -28,11 +28,10 @@ var (
 	cssURLRE   = regexp.MustCompile(`url\("/static/`)
 )
 
-// exportSite writes the full static site into dir. initRenderer() and
-// parseTemplates() must have run already. baseURL is used for the RSS feeds.
-func exportSite(dir, baseURL string) error {
-	contentDir := env("CONTENT_DIR", "./content")
-
+// exportSite writes the full static site from contentDir into dir.
+// initRenderer() and parseTemplates() must have run already. baseURL is used
+// for the RSS feeds.
+func exportSite(dir, contentDir, baseURL string) error {
 	store := NewStore(contentDir, baseURL)
 	if err := store.Reload(); err != nil {
 		return fmt.Errorf("load content: %w", err)

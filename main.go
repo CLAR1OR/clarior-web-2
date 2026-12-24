@@ -41,7 +41,7 @@ func main() {
 	parseTemplates()
 
 	if *exportDir != "" {
-		if err := exportSite(*exportDir, baseURL); err != nil {
+		if err := exportSite(*exportDir, contentDir, baseURL); err != nil {
 			log.Fatal(err)
 		}
 		return
