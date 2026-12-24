@@ -80,6 +80,35 @@ func navLinks(s *Store) []NavLink {
 	return nav
 }
 
+// indexLimit is how many notes per type the start page lists.
+const indexLimit = 5
+
+// IndexBlock is one compact list on the start page (essays, notes).
+type IndexBlock struct {
+	Type  string
+	Href  string
+	Count int        // all notes of the type
+	Items []*Article // the newest indexLimit
+	More  bool       // the list page has more than Items
+}
+
+// homeIndex builds the compact lists, essays first, empty types left out.
+func homeIndex(notes []*Article) []IndexBlock {
+	var blocks []IndexBlock
+	for _, t := range []string{"essay", "note"} {
+		all := notesOfType(notes, t)
+		if len(all) == 0 {
+			continue
+		}
+		b := IndexBlock{Type: t, Href: "/" + t + "s/", Count: len(all), Items: all}
+		if len(all) > indexLimit {
+			b.Items, b.More = all[:indexLimit], true
+		}
+		blocks = append(blocks, b)
+	}
+	return blocks
+}
+
 // notesOfType returns the notes of one type, last updated first.
 func notesOfType(notes []*Article, typ string) []*Article {
 	var out []*Article
@@ -116,7 +145,8 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 			Meta
 			Intro  template.HTML
 			Stream []Event
-		}{meta("home", "", ""), intro, stream}},
+			Index  []IndexBlock
+		}{meta("home", "", ""), intro, stream, homeIndex(notes)}},
 		{path: "404.html", kind: "notfound", data: struct{ Meta }{meta("404", "404", "")}},
 	}
 	for _, t := range noteTypes {

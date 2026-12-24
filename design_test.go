@@ -6,6 +6,7 @@ package main
 import (
 	"io/fs"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -117,5 +118,59 @@ func TestArticleFollowsTheContract(t *testing.T) {
 		if !strings.Contains(page, want) {
 			t.Errorf("article lacks %s:\n%s", want, page)
 		}
+	}
+}
+
+// P4: the start page has the stream with a counter and below it compact
+// lists of essays and notes (newest edit first, at most 5, counter, link
+// to the full list when there are more).
+func TestHomeHasStreamCountAndCompactLists(t *testing.T) {
+	dir := t.TempDir()
+	for i := 0; i < 6; i++ {
+		n := strconv.Itoa(i)
+		writeNote(t, dir, "e"+n+".md", "---\ntitle: Essay "+n+"\ntype: essay\nstatus: evergreen\ndate: 2026-01-1"+n+"\n---\nE.\n")
+	}
+	writeNote(t, dir, "n1.md", "---\ntitle: Note 1\ndate: 2026-02-01\n---\nN.\n")
+	writeNote(t, dir, "n2.md", "---\ntitle: Note 2\nstatus: budding\ndate: 2026-02-02\n---\nN.\n")
+	home := readOut(t, exportFixture(t, dir, "https://example.org"), "index.html")
+	for _, want := range []string{
+		`<h2 class="section-title">stream <span class="count">8</span></h2>`,
+		`<div class="home-index">`,
+		`<section class="index-block" data-type="essay">`,
+		`<h2 class="section-title"><a href="./essays/">essays</a> <span class="count">6</span></h2>`,
+		`<a class="more" href="./essays/">all essays</a>`,
+		`<section class="index-block" data-type="note">`,
+		`<h2 class="section-title"><a href="./notes/">notes</a> <span class="count">2</span></h2>`,
+		`<li class="index-item" data-type="note" data-status="budding">`,
+		`<span class="item-status" title="budding">budding</span>`,
+	} {
+		if !strings.Contains(home, want) {
+			t.Errorf("home lacks %s:\n%s", want, home)
+		}
+	}
+	i, j := strings.Index(home, `data-type="essay">`), strings.Index(home, `<section class="index-block" data-type="note">`)
+	if i < 0 || j < 0 || i > j {
+		t.Fatalf("want the essays block before the notes block:\n%s", home)
+	}
+	essays, notes := home[i:j], home[j:]
+	if n := strings.Count(essays, `class="index-item"`); n != 5 {
+		t.Errorf("essays block lists %d items, want 5", n)
+	}
+	if !strings.Contains(essays, "Essay 5") || strings.Contains(essays, "Essay 0") {
+		t.Errorf("essays block must show the 5 newest:\n%s", essays)
+	}
+	if strings.Contains(notes, "all notes") {
+		t.Errorf("no 'all notes' link when every note is listed:\n%s", notes)
+	}
+	if s, a := strings.Index(notes, `class="item-status"`), strings.Index(notes, `class="item-title"`); s < 0 || a < 0 || s > a {
+		t.Errorf("item-status must come before item-title:\n%s", notes)
+	}
+}
+
+// Empty sections stay out of the start page.
+func TestHomeOmitsEmptyIndexBlocks(t *testing.T) {
+	home := readOut(t, exportFixture(t, fixtureDir, "https://example.org"), "index.html")
+	if strings.Contains(home, `data-type="essay">`) || !strings.Contains(home, `<section class="index-block" data-type="note">`) {
+		t.Errorf("fixture has only notes: want a notes block and no essays block:\n%s", home)
 	}
 }

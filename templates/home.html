@@ -3,6 +3,7 @@
 <section class="intro">{{.}}</section>
 {{- end}}
 <section class="stream">
+  <h2 class="section-title">stream <span class="count">{{len .Stream}}</span></h2>
   <ol class="stream-list">
   {{- range .Stream}}
     <li class="stream-item" data-type="{{.Note.Type}}" data-event="{{.Kind}}">
@@ -15,4 +16,25 @@
   {{- end}}
   </ol>
 </section>
+{{- with .Index}}
+<div class="home-index">
+{{- range .}}
+  <section class="index-block" data-type="{{.Type}}">
+    <h2 class="section-title"><a href="{{.Href}}">{{.Type}}s</a> <span class="count">{{.Count}}</span></h2>
+    <ul class="index-list">
+    {{- range .Items}}
+      <li class="index-item" data-type="{{.Type}}" data-status="{{.Status}}">
+        <span class="item-status" title="{{.Status}}">{{.Status}}</span>
+        <a class="item-title" href="/{{.Slug}}/">{{.Title}}</a>
+        <time class="item-date" datetime="{{.UpdatedStr}}">{{.UpdatedStr}}</time>
+      </li>
+    {{- end}}
+    </ul>
+    {{- if .More}}
+    <a class="more" href="{{.Href}}">all {{.Type}}s</a>
+    {{- end}}
+  </section>
+{{- end}}
+</div>
+{{- end}}
 {{end}}
