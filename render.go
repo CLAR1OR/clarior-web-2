@@ -53,8 +53,8 @@ func renderMarkdown(src []byte) (template.HTML, error) {
 }
 
 // renderNote renders src with wikilinks resolved against x and returns the
-// notes it links to.
-func renderNote(src []byte, x *linkIndex) (template.HTML, []*Article, error) {
+// links to other notes.
+func renderNote(src []byte, x *linkIndex) (template.HTML, []outLink, error) {
 	doc := md.Parser().Parse(text.NewReader(src))
 	linked := resolveWikilinks(doc, src, x)
 	var buf bytes.Buffer

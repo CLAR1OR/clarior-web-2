@@ -125,9 +125,9 @@ var imageExts = map[string]bool{
 }
 
 // resolveWikilinks resolves every wikilink in doc against x (nil: nothing
-// resolves) and returns the notes it links to, in order of appearance.
-func resolveWikilinks(doc ast.Node, src []byte, x *linkIndex) []*Article {
-	var linked []*Article
+// resolves) and returns the links to notes, in order of appearance.
+func resolveWikilinks(doc ast.Node, src []byte, x *linkIndex) []outLink {
+	var linked []outLink
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		wl, ok := n.(*wikilink.Node)
 		if !ok || !entering {
@@ -153,7 +153,7 @@ func resolveWikilinks(doc ast.Node, src []byte, x *linkIndex) []*Article {
 		default:
 			if a := x.note(target); a != nil {
 				href = "/" + a.Slug + "/"
-				linked = append(linked, a)
+				linked = append(linked, outLink{note: a, excerpt: excerptAt(wl, src)})
 			} else if u, ok := x.pages[strings.ToLower(strings.TrimSpace(target))]; ok {
 				href = u
 			} else if rel, ok := x.mediaFile(target); ok && path.Ext(target) != "" {

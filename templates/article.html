@@ -4,6 +4,19 @@
   <h1 class="post-title">{{.Article.Title}}</h1>
   <div class="post-meta">{{.Article.DateStr}}</div>
   <div class="body">{{.Article.HTML}}</div>
+  {{- with .Article.Backlinks}}
+  <section class="backlinks">
+    <h2 class="section-title">links to this note</h2>
+    <ul class="backlink-list">
+    {{- range .}}
+      <li class="backlink">
+        <a class="item-title" href="/{{.Slug}}/">{{.Title}}</a>
+        <p class="backlink-excerpt">{{.Excerpt}}</p>
+      </li>
+    {{- end}}
+    </ul>
+  </section>
+  {{- end}}
   <a class="back" href="/{{.Article.Type}}s/">&lt;&nbsp;{{.Article.Type}}s</a>
 </article>
 {{end}}

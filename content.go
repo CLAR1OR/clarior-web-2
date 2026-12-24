@@ -27,14 +27,15 @@ type Article struct {
 	Status     string // "seedling" | "budding" | "evergreen"
 	Lang       string // "en" | "de"
 	ReadingMin int
+	Backlinks  []Backlink
 	Tended     []time.Time // days with a substantial edit, oldest first
 	HTML       template.HTML
 	Body       string // markdown body as rendered (comments and title H1 removed)
 
-	rel       string     // path relative to the content dir
-	links     []*Article // notes this one links to (wikilinks)
-	fmDate    time.Time  // zero when the frontmatter has no date
-	fmUpdated time.Time  // zero when the frontmatter has no updated
+	rel       string    // path relative to the content dir
+	links     []outLink // wikilinks to other notes
+	fmDate    time.Time // zero when the frontmatter has no date
+	fmUpdated time.Time // zero when the frontmatter has no updated
 	modTime   time.Time
 }
 
@@ -338,6 +339,7 @@ func (s *Store) Reload() error {
 		}
 		a.HTML, a.links = h, linked
 	}
+	invertLinks(notes)
 
 	// Dates: frontmatter first, then the state (first seen, last edit).
 	state := updateState(s.base, notes, now.In(siteZone))
