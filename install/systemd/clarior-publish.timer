@@ -4,6 +4,9 @@ Description=clarior: check the garden folder every minute and publish changes
 [Timer]
 OnBootSec=2min
 OnUnitInactiveSec=1min
+# Default accuracy is 1 min, which stretches the tick to up to 2 min and
+# breaks the 3 min publish budget (45 s quiet + tick + Pages build).
+AccuracySec=1s
 Persistent=false
 
 [Install]
