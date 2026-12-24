@@ -56,6 +56,7 @@ REPO_URL="${REPO_URL:-https://github.com/CLAR1OR/clarior-web-2.git}"
 LIST="$(find "$GARDEN_DIR" -mindepth 1 \( -name '.*' -o -name '_*' \) -prune -o -type f -printf '%s %T@ %P\n' | sort)"
 FP="$({ printf '%s\n' "$LIST"; sha256sum <"$BIN"; echo "$BASE_URL $REPO_URL"; } | sha256sum | cut -d' ' -f1)"
 if [ "${FORCE:-0}" != 1 ] && [ "$FP" = "$(cat "$STATE/last-fingerprint" 2>/dev/null)" ]; then
+    rm -f "$STATE/last-error" # live site matches the folder: healthy again
     exit 0
 fi
 

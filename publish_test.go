@@ -324,6 +324,28 @@ func TestPublishNotifiesAgainAfterRecovery(t *testing.T) {
 	}
 }
 
+// Back in sync with the last deploy (the folder or config was restored,
+// nothing to deploy) also resets the error memory.
+func TestPublishNotifiesAgainAfterReturningToTheDeployedState(t *testing.T) {
+	e := newPubEnv(t)
+	empty := filepath.Join(e.home, "empty")
+	e.mkdir(empty)
+	e.note("a.md", "One.\n")
+	e.run()
+	e.config(empty, 0)
+	e.runFailing()
+	e.config(e.garden, 0)
+	e.run() // unchanged since the last deploy: no push
+	e.config(empty, 0)
+	e.runFailing()
+	if got := e.pushes(); got != 1 {
+		t.Errorf("pushes = %d, want 1", got)
+	}
+	if got := e.notifications(); got != 2 {
+		t.Errorf("notifications = %d, want 2", got)
+	}
+}
+
 // A failed push leaves no fingerprint behind: the next tick retries.
 func TestPublishRetriesAfterFailedPush(t *testing.T) {
 	e := newPubEnv(t)
