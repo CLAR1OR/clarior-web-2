@@ -89,3 +89,39 @@ func TestExportIsSelfContained(t *testing.T) {
 		t.Errorf("style.css still has root-absolute url(\"/static/...\") refs")
 	}
 }
+
+func TestExportWritesCnameForCustomDomain(t *testing.T) {
+	out := exportFixture(t, fixtureDir, "https://rubenheller.com")
+	got, err := os.ReadFile(filepath.Join(out, "CNAME"))
+	if err != nil {
+		t.Fatalf("CNAME missing: %v", err)
+	}
+	if string(got) != "rubenheller.com\n" {
+		t.Errorf("CNAME = %q, want %q", got, "rubenheller.com\n")
+	}
+}
+
+func TestExportWritesNoCnameWithoutCustomDomain(t *testing.T) {
+	out := exportFixture(t, fixtureDir, "http://localhost:8080")
+	if _, err := os.Stat(filepath.Join(out, "CNAME")); !os.IsNotExist(err) {
+		t.Errorf("expected no CNAME for localhost, stat err = %v", err)
+	}
+}
+
+func TestCnameFor(t *testing.T) {
+	cases := []struct{ baseURL, want string }{
+		{"https://rubenheller.com", "rubenheller.com"},
+		{"https://rubenheller.com/", "rubenheller.com"},
+		{"https://clar1or.github.io/clarior-web-2", ""},
+		{"http://localhost:8080", ""},
+		{"http://127.0.0.1:8080", ""},
+		{"https://www.example.org/", "www.example.org"},
+		{"https://example.org/blog", ""}, // a CNAME serves the domain root only
+		{"", ""},
+	}
+	for _, c := range cases {
+		if got := cnameFor(c.baseURL); got != c.want {
+			t.Errorf("cnameFor(%q) = %q, want %q", c.baseURL, got, c.want)
+		}
+	}
+}

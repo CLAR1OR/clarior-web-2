@@ -15,6 +15,8 @@ import (
 	"html/template"
 	"io/fs"
 	"log"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -141,6 +143,15 @@ func exportSite(dir, contentDir, baseURL string) error {
 		return err
 	}
 
+	// GitHub Pages custom domain. Every deploy replaces the whole gh-pages
+	// branch, so the CNAME file must be part of the export or the domain
+	// setting is dropped on the next push.
+	if host := cnameFor(baseURL); host != "" {
+		if err := writeFile(filepath.Join(dir, "CNAME"), []byte(host+"\n")); err != nil {
+			return err
+		}
+	}
+
 	log.Printf("exported %d pages to %s", len(pages), dir)
 	return nil
 }
@@ -172,6 +183,24 @@ func rewriteRootLinks(html string, depth int) string {
 	html = rootLinkRE.ReplaceAllString(html, `$1="`+up+`"`)
 	html = absLinkRE.ReplaceAllString(html, `${1}="`+up)
 	return html
+}
+
+// cnameFor returns the custom-domain host for GitHub Pages' CNAME file, or ""
+// when baseURL is not a custom domain served at its root (github.io project
+// sites, localhost, subpaths, unparsable input).
+func cnameFor(baseURL string) string {
+	u, err := url.Parse(strings.TrimSpace(baseURL))
+	if err != nil || u.Hostname() == "" {
+		return ""
+	}
+	if strings.Trim(u.Path, "/") != "" {
+		return ""
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "localhost" || net.ParseIP(host) != nil || strings.HasSuffix(host, ".github.io") {
+		return ""
+	}
+	return host
 }
 
 func writeFile(path string, data []byte) error {
