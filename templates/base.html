@@ -11,20 +11,20 @@
 <script defer src="/static/vendor/katex/auto-render.min.js"
   onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
 </head>
-<body>
-<main class="wrap">
-{{template "content" .}}
-</main>
-</body>
-</html>{{end}}
-
-{{define "header"}}
-<header class="topnav">
+<body class="page-{{.Meta.Page}}">
+<header class="site-header">
   <a class="brand" href="/">ruben</a>
-  <nav class="menu menu-h">
+  <nav class="site-nav" aria-label="main">
     {{- range .Meta.Nav}}
-    <a href="{{.Href}}" class="{{if eq $.Meta.Active .Name}}active{{end}}"{{if eq $.Meta.Active .Name}} aria-current="page"{{end}}>{{if eq $.Meta.Active .Name}}&gt;&nbsp;{{end}}{{.Name}}</a>
+    <a href="{{.Href}}"{{if eq $.Meta.Active .Name}} aria-current="page"{{end}}>{{.Name}}</a>
     {{- end}}
   </nav>
 </header>
-{{end}}
+<main class="site-main">
+{{template "content" .}}
+</main>
+<footer class="site-footer">
+  <a href="/feed.xml">rss</a>
+</footer>
+</body>
+</html>{{end}}

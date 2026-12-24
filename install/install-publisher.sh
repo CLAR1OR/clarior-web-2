@@ -20,8 +20,17 @@ if [ "$(pwd -P)" != "$(cd "$EXPECTED" 2>/dev/null && pwd -P)" ]; then
 fi
 
 # 1. Fonts and KaTeX must exist before the build: they are embedded.
+#    Re-fetch when any of them is missing (a checkout from before a font
+#    was added has katex/ but not the new font).
 echo ">> assets"
-[ -d static/vendor/katex ] || bash scripts/fetch-assets.sh
+for f in katex/katex.min.js katex/auto-render.min.js \
+    fonts/jetbrains-mono-400.woff2 fonts/jetbrains-mono-700.woff2 \
+    fonts/ibm-plex-sans-400.woff2 fonts/ibm-plex-sans-400-italic.woff2 fonts/ibm-plex-sans-600.woff2; do
+    if [ ! -f "static/vendor/$f" ]; then
+        bash scripts/fetch-assets.sh
+        break
+    fi
+done
 
 # 2. Only a green tree gets installed.
 echo ">> tests"

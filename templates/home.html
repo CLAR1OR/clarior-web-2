@@ -1,8 +1,9 @@
 {{define "content"}}
-{{template "header" .}}
-{{with .Intro}}<section class="intro body">{{.}}</section>{{end}}
-<section class="stream list">
-  <ol class="stream-list entries">
+{{- with .Intro}}
+<section class="intro">{{.}}</section>
+{{- end}}
+<section class="stream">
+  <ol class="stream-list">
   {{- range .Stream}}
     <li class="stream-item" data-type="{{.Note.Type}}" data-event="{{.Kind}}">
       <span class="ev" title="{{.Kind}}">{{if eq .Kind "new"}}+{{else}}~{{end}}</span>

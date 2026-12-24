@@ -1,18 +1,21 @@
 {{define "content"}}
-{{template "header" .}}
 {{- with .Article}}
-<article class="post" lang="{{.Lang}}" data-type="{{.Type}}" data-status="{{.Status}}">
-  <h1 class="post-title">{{.Title}}</h1>
-  <p class="post-meta note-meta">
-    <span class="item-type">{{.Type}}</span>
-    <span class="item-status" title="{{.Status}}">{{.Status}}</span>
-    <span class="note-started">started <time datetime="{{.DateStr}}">{{.DateStr}}</time></span>
-    {{- if ne .UpdatedStr .DateStr}}
-    <span class="note-edited">last edited <time datetime="{{.UpdatedStr}}">{{.UpdatedStr}}</time></span>
-    {{- end}}
-    <span class="item-read">{{.ReadingMin}} min read</span>
-  </p>
-  <div class="body">{{.HTML}}</div>
+<article class="note" data-type="{{.Type}}" data-status="{{.Status}}" lang="{{.Lang}}">
+  <header class="note-header">
+    <h1 class="note-title">{{.Title}}</h1>
+    <p class="note-meta">
+      <span class="item-type">{{.Type}}</span>
+      <span class="item-status" title="{{.Status}}">{{.Status}}</span>
+      <span class="note-started">started <time datetime="{{.DateStr}}">{{.DateStr}}</time></span>
+      {{- if ne .UpdatedStr .DateStr}}
+      <span class="note-edited">last edited <time datetime="{{.UpdatedStr}}">{{.UpdatedStr}}</time></span>
+      {{- end}}
+      <span class="item-read">{{.ReadingMin}} min read</span>
+    </p>
+  </header>
+  <div class="note-body">
+{{.HTML}}
+  </div>
   {{- with .Backlinks}}
   <section class="backlinks">
     <h2 class="section-title">links to this note</h2>
@@ -26,7 +29,6 @@
     </ul>
   </section>
   {{- end}}
-  <a class="back" href="/{{.Type}}s/">&lt;&nbsp;{{.Type}}s</a>
 </article>
 {{- end}}
 {{end}}

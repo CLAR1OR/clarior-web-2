@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads JetBrains Mono + KaTeX into static/vendor/ so the browser never
+# Downloads JetBrains Mono, IBM Plex Sans + KaTeX into static/vendor/ so the browser never
 # makes third-party requests. Run automatically during the Docker build; you
 # can also run it locally before `go build`.
 set -euo pipefail
@@ -17,6 +17,12 @@ curl -fsSL "https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/files/jetb
   -o "$FONTS/jetbrains-mono-400.woff2"
 curl -fsSL "https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/files/jetbrains-mono-latin-700-normal.woff2" \
   -o "$FONTS/jetbrains-mono-700.woff2"
+
+echo ">> IBM Plex Sans"
+for f in 400-normal:400 400-italic:400-italic 600-normal:600; do
+  curl -fsSL "https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/files/ibm-plex-sans-latin-${f%%:*}.woff2" \
+    -o "$FONTS/ibm-plex-sans-${f#*:}.woff2"
+done
 
 echo ">> KaTeX $KATEX_VERSION"
 TMP="$(mktemp -d)"

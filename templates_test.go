@@ -12,7 +12,7 @@ func TestArticleShowsMetaLine(t *testing.T) {
 	writeNote(t, dir, "e.md", "---\ntitle: Ein Essay\ntype: essay\nstatus: budding\nlang: de\ndate: 2026-01-02\nupdated: 2026-03-04\n---\n"+strings.Repeat("Wort ", 700)+"\n")
 	page := readOut(t, exportFixture(t, dir, "https://example.org"), "e/index.html")
 	for _, want := range []string{
-		`<article class="post" lang="de" data-type="essay" data-status="budding">`,
+		`<article class="note" data-type="essay" data-status="budding" lang="de">`,
 		`<span class="item-type">essay</span>`,
 		`<span class="item-status" title="budding">budding</span>`,
 		`<span class="note-started">started <time datetime="2026-01-02">2026-01-02</time></span>`,

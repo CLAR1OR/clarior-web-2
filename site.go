@@ -17,6 +17,7 @@ import (
 // the <title>, the navigation and the active-menu marker.
 type Meta struct {
 	Title  string
+	Page   string // body class page-<Page>: "home" | "list" | "note" | "page" | "404"
 	Active string // "notes" | "essays" | "about" | "projects" | ""
 	Nav    []NavLink
 }
@@ -99,7 +100,7 @@ func notesOfType(notes []*Article, typ string) []*Article {
 // siteFiles lists every generated file of the site (not static/ and media/).
 func siteFiles(s *Store, baseURL string) []siteFile {
 	nav := navLinks(s)
-	meta := func(title, active string) Meta { return Meta{Title: title, Active: active, Nav: nav} }
+	meta := func(page, title, active string) Meta { return Meta{Title: title, Page: page, Active: active, Nav: nav} }
 	notes := s.Notes()
 
 	var intro template.HTML
@@ -115,27 +116,27 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 			Meta
 			Intro  template.HTML
 			Stream []Event
-		}{meta("", ""), intro, stream}},
-		{path: "404.html", kind: "notfound", data: struct{ Meta }{meta("404", "")}},
+		}{meta("home", "", ""), intro, stream}},
+		{path: "404.html", kind: "notfound", data: struct{ Meta }{meta("404", "404", "")}},
 	}
 	for _, t := range noteTypes {
 		files = append(files, siteFile{path: t + "s/index.html", kind: "list", data: struct {
 			Meta
 			Articles []*Article
-		}{meta(t+"s", t+"s"), notesOfType(notes, t)}})
+		}{meta("list", t+"s", t+"s"), notesOfType(notes, t)}})
 	}
 	for _, a := range notes {
 		files = append(files, siteFile{path: a.Slug + "/index.html", kind: "article", data: struct {
 			Meta
 			Article *Article
-		}{meta(a.Title, a.Type+"s"), a}})
+		}{meta("note", a.Title, a.Type+"s"), a}})
 	}
 	for _, name := range []string{"about", "projects"} {
 		if p := s.Page(name); p != nil {
 			files = append(files, siteFile{path: name + "/index.html", kind: "page", data: struct {
 				Meta
 				HTML template.HTML
-			}{meta(name, name), p.HTML}})
+			}{meta("page", name, name), p.HTML}})
 		}
 	}
 
