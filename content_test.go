@@ -121,3 +121,26 @@ func TestUmlautFilenameKeepsTitleAndGetsTransliteratedSlug(t *testing.T) {
 		t.Fatalf("got %+v, want slug ueber-groesse with title %q", a, "Über Größe")
 	}
 }
+
+func TestSkipPath(t *testing.T) {
+	cases := []struct {
+		rel  string
+		want bool
+	}{
+		{"_wip/x.md", true},
+		{"a/_x.md", true},
+		{".obsidian/app.json", true},
+		{".garden/state.json", true},
+		{"x.sync-conflict-20261224-101010-ABC.md", true},
+		{"images/a.sync-conflict-20261224-101010-ABC.png", true},
+		{"images/a.png", false},
+		{"note.md", false},
+		{"sub/dir/note_with_underscore.md", false},
+		{".", false}, // WalkDir's root entry
+	}
+	for _, c := range cases {
+		if got := skipPath(c.rel); got != c.want {
+			t.Errorf("skipPath(%q) = %v, want %v", c.rel, got, c.want)
+		}
+	}
+}

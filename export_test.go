@@ -54,6 +54,36 @@ func TestExportPublishesNoteWithoutFrontmatter(t *testing.T) {
 	}
 }
 
+// Paths starting with "_" or "." and Syncthing conflict copies are never
+// published, neither as notes nor as media.
+func TestExportOmitsSkippedPaths(t *testing.T) {
+	out := exportFixture(t, fixtureDir, "https://example.org")
+	err := filepath.WalkDir(out, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(out, path)
+		for _, bad := range []string{"secret", "_wip", ".garden", "conflict", "attachment"} {
+			if strings.Contains(strings.ToLower(rel), bad) {
+				t.Errorf("skipped path leaked into export: %s", rel)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	feed, err := os.ReadFile(filepath.Join(out, "feed.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, title := range []string{"Secret WIP", "Bare Conflict"} {
+		if strings.Contains(string(feed), title) {
+			t.Errorf("%q leaked into feed.xml", title)
+		}
+	}
+}
+
 func TestExportOmitsDrafts(t *testing.T) {
 	out := exportFixture(t, fixtureDir, "https://example.org")
 	err := filepath.WalkDir(out, func(path string, d fs.DirEntry, err error) error {

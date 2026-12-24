@@ -158,6 +158,12 @@ func (s *Store) Reload() error {
 		if err != nil {
 			return nil // skip unreadable entries
 		}
+		if rel, _ := filepath.Rel(s.dir, path); skipPath(rel) {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
 		if d.IsDir() || !strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
 			return nil
 		}
@@ -258,6 +264,21 @@ func (s *Store) Reload() error {
 
 	log.Printf("loaded %d thoughts, %d stories, %d pages", len(thoughts), len(stories), len(pages))
 	return nil
+}
+
+// skipPath reports whether a path relative to the content dir must never be
+// published: any segment starting with "_" or "." (drafts folder, .obsidian,
+// .garden state) and Syncthing conflict copies.
+func skipPath(rel string) bool {
+	if rel == "." {
+		return false
+	}
+	for _, seg := range strings.Split(filepath.ToSlash(rel), "/") {
+		if strings.HasPrefix(seg, "_") || strings.HasPrefix(seg, ".") {
+			return true
+		}
+	}
+	return strings.Contains(filepath.Base(rel), ".sync-conflict-")
 }
 
 func sectionOf(fm frontmatter, rel string) string {

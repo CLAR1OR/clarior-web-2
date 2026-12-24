@@ -122,12 +122,21 @@ func exportSite(dir, contentDir, baseURL string) error {
 
 	// Author media next to the .md files (served under /media/ by the server).
 	if err := filepath.WalkDir(contentDir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
+		if err != nil {
 			return err
 		}
 		rel, err := filepath.Rel(contentDir, path)
 		if err != nil {
 			return err
+		}
+		if skipPath(rel) {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.IsDir() || strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
+			return nil
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {

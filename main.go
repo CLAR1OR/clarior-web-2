@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -140,11 +141,13 @@ func notFound(w http.ResponseWriter) {
 }
 
 // mediaServer serves files from the content directory but hides the raw
-// markdown sources, so only images and other assets are reachable under /media/.
+// markdown sources and everything skipPath excludes, so only published
+// images and other assets are reachable under /media/.
 func mediaServer(dir string) http.Handler {
 	fileServer := http.FileServer(http.Dir(dir))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(strings.ToLower(r.URL.Path), ".md") {
+		rel := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		if strings.HasSuffix(strings.ToLower(rel), ".md") || skipPath(rel) {
 			http.NotFound(w, r)
 			return
 		}
