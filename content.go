@@ -332,14 +332,14 @@ func (s *Store) Reload() error {
 			log.Printf("render %s.md: %v", name, err)
 			continue
 		}
-		pages[name] = &Page{Name: name, HTML: h, Math: hasMath(h)}
+		pages[name] = &Page{Name: name, HTML: template.HTML(addSidenotes(string(h))), Math: hasMath(h)}
 	}
 	for _, a := range notes {
 		h, linked, err := renderNote([]byte(a.Body), idx)
 		if err != nil {
 			log.Printf("render %s: %v", a.rel, err)
 		}
-		a.HTML, a.links, a.Math = h, linked, hasMath(h)
+		a.HTML, a.links, a.Math = template.HTML(addSidenotes(string(h))), linked, hasMath(h)
 	}
 	invertLinks(notes)
 
