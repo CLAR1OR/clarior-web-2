@@ -98,9 +98,34 @@ a { color: inherit; }
 .item-type::before { content: "["; color: var(--faint); }
 .item-type::after { content: "]"; color: var(--faint); }
 .item-date { color: var(--faint); }
-[data-status="seedling"] > .item-status, [data-status="seedling"] .item-status { color: var(--amber); }
-[data-status="budding"] .item-status { color: #b8d68f; }
-[data-status="evergreen"] .item-status { color: var(--green); }
+
+/* status: one dot that grows seedling -> budding -> evergreen.
+   The word stays in the HTML (screen readers, title tooltip), only hidden visually. */
+.item-status {
+  --dot: .72rem;
+  position: relative;
+  top: .1rem;
+  display: inline-block;
+  width: .75rem;
+  height: .75rem;
+  overflow: hidden;
+  text-indent: 100%;
+  color: transparent;
+}
+.item-status::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--dot);
+  height: var(--dot);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--green);
+}
+[data-status="seedling"] .item-status { --dot: .3rem; }
+[data-status="budding"] .item-status { --dot: .5rem; }
+[data-status="evergreen"] .item-status { --dot: .72rem; }
 .tag { color: var(--dim); text-decoration: none; }
 .tag::before { content: "#"; color: var(--faint); }
 .tag:hover { color: var(--bright); }
@@ -125,15 +150,23 @@ a { color: inherit; }
 }
 .ev { font-family: var(--mono); font-size: .9rem; }
 [data-event="new"] .ev { color: var(--green); }
-[data-event="tended"] .ev { color: var(--amber); }
+[data-event="edited"] .ev { color: var(--amber); }
 .stream-item .item-read { text-align: right; }
 .stream-item .item-date { text-align: right; }
 
 .home-index { display: grid; gap: 2.5rem; }
 @media (min-width: 700px) { .home-index { grid-template-columns: 1fr 1fr; } }
+/* status dot as its own column in front of the title */
+.index-item, .note-item {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  align-items: baseline;
+}
+.index-item > *, .note-item > * { grid-column: 2; }
+.index-item > .item-status, .note-item > .item-status { grid-column: 1; grid-row: 1; }
+
 .index-item { padding: .3rem 0; font-size: .98rem; line-height: 1.45; }
 .index-item .item-title { display: block; }
-.index-item .item-status + .item-date::before { content: "· "; color: var(--faint); }
 
 /* ---------- lists ---------- */
 .page-header { margin-bottom: 1.5rem; }
@@ -154,7 +187,10 @@ a { color: inherit; }
   letter-spacing: -.01em;
 }
 .note-meta { margin: 0; white-space: normal; line-height: 1.8; }
+.note-meta > span { white-space: nowrap; }
 .note-meta > span + span::before { content: "·"; margin: 0 .45em 0 0; color: var(--faint); }
+.note-meta > .item-status { margin-left: .1rem; }
+.note-meta > .item-status::before, .note-meta > .item-status + span::before { content: none; }
 .note-meta time { color: var(--fg); }
 
 .note-body { counter-reset: sn; }

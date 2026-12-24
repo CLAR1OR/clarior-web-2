@@ -112,7 +112,7 @@ a { color: inherit; }
 /* date first, then sign and title: a dated ledger */
 .stream-item .item-date { order: -2; }
 .stream-item .ev { order: -1; color: var(--faint); text-align: center; }
-[data-event="tended"] .ev { color: var(--accent); }
+[data-event="edited"] .ev { color: var(--accent); }
 .stream-item .item-type { grid-column: 4; grid-row: 1; }
 .stream-item .item-read { grid-column: 5; grid-row: 1; text-align: right; }
 

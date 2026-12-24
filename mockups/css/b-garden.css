@@ -135,7 +135,7 @@ a { color: inherit; }
 }
 .ev { font-family: var(--code); font-size: .95rem; }
 [data-event="new"] .ev { color: var(--note); }
-[data-event="tended"] .ev { color: var(--date); }
+[data-event="edited"] .ev { color: var(--date); }
 .stream-item .item-type, .stream-item .item-read, .stream-item .item-date { text-align: right; }
 .stream-item .item-read { font-size: .78rem; color: var(--faint); }
 
@@ -176,7 +176,7 @@ a { color: inherit; }
   color: var(--bright);
   letter-spacing: -.02em;
 }
-.note-started, .note-tended, .note-meta .item-read { order: 3; font-size: .85rem; color: var(--dim); }
+.note-started, .note-edited, .note-meta .item-read { order: 3; font-size: .85rem; color: var(--dim); }
 
 .note-body { counter-reset: sn; }
 .note-body p { margin: 0 0 1.2em; }
