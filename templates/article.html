@@ -1,9 +1,9 @@
 {{define "content"}}
+{{template "header" .}}
 <article class="post">
-  <a class="back back-top" href="/thoughts">&lt;&nbsp;back</a>
   <h1 class="post-title">{{.Article.Title}}</h1>
   <div class="post-meta">{{.Article.DateStr}}</div>
   <div class="body">{{.Article.HTML}}</div>
-  <a class="back" href="/thoughts">&lt;&nbsp;back</a>
+  <a class="back" href="/{{.Article.Type}}s/">&lt;&nbsp;{{.Article.Type}}s</a>
 </article>
 {{end}}

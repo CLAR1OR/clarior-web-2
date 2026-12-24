@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{with .Meta.Title}}{{.}} · clarior{{else}}clarior{{end}}</title>
+<title>{{with .Meta.Title}}{{.}} · ruben{{else}}ruben{{end}}</title>
 <link rel="stylesheet" href="/static/css/style.css">
 <link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
-<link rel="alternate" type="application/rss+xml" title="clarior" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="ruben" href="/feed.xml">
 <script defer src="/static/vendor/katex/katex.min.js"></script>
 <script defer src="/static/vendor/katex/auto-render.min.js"
   onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
@@ -20,12 +20,11 @@
 
 {{define "header"}}
 <header class="topnav">
-  <a class="brand" href="/">clarior</a>
+  <a class="brand" href="/">ruben</a>
   <nav class="menu menu-h">
-    <a href="/thoughts" class="{{if eq .Meta.Active "thoughts"}}active{{end}}">{{if eq .Meta.Active "thoughts"}}&gt;&nbsp;{{end}}thoughts</a>
-    <a href="/stories" class="{{if eq .Meta.Active "stories"}}active{{end}}">{{if eq .Meta.Active "stories"}}&gt;&nbsp;{{end}}stories</a>
-    <a href="/projects" class="{{if eq .Meta.Active "projects"}}active{{end}}">{{if eq .Meta.Active "projects"}}&gt;&nbsp;{{end}}projects</a>
-    <a href="/about" class="{{if eq .Meta.Active "about"}}active{{end}}">{{if eq .Meta.Active "about"}}&gt;&nbsp;{{end}}about</a>
+    {{- range .Meta.Nav}}
+    <a href="{{.Href}}" class="{{if eq $.Meta.Active .Name}}active{{end}}"{{if eq $.Meta.Active .Name}} aria-current="page"{{end}}>{{if eq $.Meta.Active .Name}}&gt;&nbsp;{{end}}{{.Name}}</a>
+    {{- end}}
   </nav>
 </header>
 {{end}}

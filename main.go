@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"io/fs"
 	"log"
+	"mime"
 	"net/http"
 	"os"
 	"path"
@@ -23,13 +24,6 @@ var staticFS embed.FS
 
 // templates holds one compiled template set per page kind.
 var templates map[string]*template.Template
-
-// Meta is embedded into every page's view-model so the base layout can render
-// the <title> and the active-menu marker.
-type Meta struct {
-	Title  string
-	Active string // "thoughts" | "stories" | "projects" | "about" | ""
-}
 
 func main() {
 	exportDir := flag.String("export", "", "render the site as static files into DIR and exit (for GitHub Pages)")
@@ -59,17 +53,8 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		render(w, "landing", struct{ Meta }{Meta{Title: "", Active: ""}})
-	})
-
-	mux.HandleFunc("GET /thoughts", listHandler(store))
-	mux.HandleFunc("GET /thoughts/{slug}", articleHandler(store))
-	mux.HandleFunc("GET /projects", pageHandler(store, "projects"))
-	mux.HandleFunc("GET /about", pageHandler(store, "about"))
-
-	mux.HandleFunc("GET /feed.xml", feedHandler(store))
-	mux.HandleFunc("GET /thoughts.xml", feedHandler(store))
+	// Every generated page, feed and stub (the same list the export writes).
+	mux.Handle("GET /", siteHandler(store, baseURL))
 
 	// Embedded CSS/JS/fonts/katex.
 	staticSub, _ := fs.Sub(staticFS, "static")
@@ -87,43 +72,47 @@ func main() {
 	log.Fatal(srv.ListenAndServe())
 }
 
-func listHandler(s *Store) http.HandlerFunc {
+// siteHandler serves the generated site from the store: "/x/" is the page
+// x/index.html, "/x" redirects there, files like /feed.xml are served by
+// name, anything else is the 404 page.
+func siteHandler(s *Store, baseURL string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		render(w, "list", listView("thoughts", s.Notes()))
-	}
-}
-
-func articleHandler(s *Store) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		a := s.Note(r.PathValue("slug"))
-		if a == nil {
-			notFound(w)
+		files := siteFiles(s, baseURL)
+		find := func(rel string) *siteFile {
+			for i := range files {
+				if files[i].path == rel {
+					return &files[i]
+				}
+			}
+			return nil
+		}
+		rel := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		f := find(rel)
+		if f == nil {
+			index := strings.TrimPrefix(rel+"/index.html", "/")
+			if f = find(index); f != nil && !strings.HasSuffix(r.URL.Path, "/") {
+				http.Redirect(w, r, r.URL.Path+"/", http.StatusMovedPermanently)
+				return
+			}
+		}
+		code := http.StatusOK
+		if f == nil {
+			f, code = find("404.html"), http.StatusNotFound
+		}
+		data, err := f.render()
+		if err != nil {
+			log.Print(err)
+			http.Error(w, "render failed", http.StatusInternalServerError)
 			return
 		}
-		render(w, "article", struct {
-			Meta
-			Article *Article
-		}{Meta{Title: a.Title, Active: "thoughts"}, a})
-	}
-}
-
-func pageHandler(s *Store, name string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		p := s.Page(name)
-		if p == nil {
-			notFound(w)
-			return
+		ctype := mime.TypeByExtension(path.Ext(f.path))
+		if strings.HasSuffix(f.path, "feed.xml") || f.path == "thoughts.xml" {
+			ctype = "application/rss+xml; charset=utf-8"
 		}
-		render(w, "page", struct {
-			Meta
-			HTML template.HTML
-		}{Meta{Title: name, Active: name}, p.HTML})
+		w.Header().Set("Content-Type", ctype)
+		w.WriteHeader(code)
+		_, _ = w.Write(data)
 	}
-}
-
-func notFound(w http.ResponseWriter) {
-	w.WriteHeader(http.StatusNotFound)
-	render(w, "notfound", struct{ Meta }{Meta{Title: "404"}})
 }
 
 // mediaServer serves files from the content directory but hides the raw
@@ -149,23 +138,11 @@ func cacheStatic(h http.Handler) http.Handler {
 }
 
 func parseTemplates() {
-	pages := []string{"landing", "list", "article", "page", "notfound"}
+	pages := []string{"home", "list", "article", "page", "notfound"}
 	templates = make(map[string]*template.Template, len(pages))
 	for _, p := range pages {
 		t := template.Must(template.ParseFS(tmplFS, "templates/base.html", "templates/"+p+".html"))
 		templates[p] = t
-	}
-}
-
-func render(w http.ResponseWriter, name string, data any) {
-	t, ok := templates[name]
-	if !ok {
-		http.Error(w, "template not found: "+name, http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := t.ExecuteTemplate(w, "base", data); err != nil {
-		log.Printf("render %s: %v", name, err)
 	}
 }
 

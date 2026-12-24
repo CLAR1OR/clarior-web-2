@@ -5,8 +5,8 @@
   <ul class="entries">
   {{range .Articles}}
     <li>
-      <a class="entry" href="/thoughts/{{.Slug}}">
-        <span class="date">{{.DateStr}}</span>
+      <a class="entry" href="/{{.Slug}}/">
+        <span class="date">{{.UpdatedStr}}</span>
         <span class="etitle">{{.Title}}</span>
       </a>
       {{with .Blurb}}<p class="blurb">{{.}}</p>{{end}}

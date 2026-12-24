@@ -1,7 +1,6 @@
 package main
 
 import (
-	"net/http"
 	"time"
 
 	"github.com/gorilla/feeds"
@@ -37,11 +36,4 @@ func buildFeed(baseURL string, notes []*Article) string {
 		return ""
 	}
 	return rss
-}
-
-func feedHandler(s *Store) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
-		_, _ = w.Write([]byte(s.Feed()))
-	}
 }

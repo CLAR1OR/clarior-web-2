@@ -6,13 +6,9 @@ package main
 // then rewrites root-absolute URLs (href="/...", src="/...") to relative
 // ones based on each page's depth, so the site works under any base path
 // (e.g. https://user.github.io/clarior-web-2/ or a custom domain at root).
-//
-// Query-string tag filters (?tag=x) become real pages: /<section>/<tag>/index.html.
 
 import (
-	"bytes"
 	"fmt"
-	"html/template"
 	"io/fs"
 	"log"
 	"net"
@@ -48,51 +44,16 @@ func writeSite(dir, contentDir, baseURL string, store *Store) error {
 		return err
 	}
 
-	type page struct {
-		path  string // relative, e.g. "thoughts/my-post/index.html"
-		depth int    // directory depth below site root
-		kind  string
-		data  any
-	}
-
-	var pages []page
-	pages = append(pages, page{"index.html", 0, "landing", struct{ Meta }{Meta{Title: "", Active: ""}}})
-	pages = append(pages, page{"404.html", 0, "notfound", struct{ Meta }{Meta{Title: "404", Active: ""}}})
-
-	all := store.Notes()
-	pages = append(pages, page{"thoughts/index.html", 1, "list", listView("thoughts", all)})
-	for _, a := range all {
-		pages = append(pages, page{
-			"thoughts/" + a.Slug + "/index.html", 2, "article",
-			struct {
-				Meta
-				Article *Article
-			}{Meta{Title: a.Title, Active: "thoughts"}, a},
-		})
-	}
-	for _, name := range []string{"about", "projects"} {
-		if p := store.Page(name); p != nil {
-			pages = append(pages, page{name + "/index.html", 1, "page", struct {
-				Meta
-				HTML template.HTML
-			}{Meta{Title: name, Active: name}, p.HTML}})
-		}
-	}
-
-	for _, p := range pages {
-		var buf bytes.Buffer
-		if err := templates[p.kind].ExecuteTemplate(&buf, "base", p.data); err != nil {
-			return fmt.Errorf("render %s: %w", p.path, err)
-		}
-		htmlOut := rewriteRootLinks(buf.String(), p.depth)
-		if err := writeFile(filepath.Join(dir, filepath.FromSlash(p.path)), []byte(htmlOut)); err != nil {
+	files := siteFiles(store, baseURL)
+	for _, f := range files {
+		data, err := f.render()
+		if err != nil {
 			return err
 		}
-	}
-
-	// RSS feeds with absolute links.
-	for _, name := range []string{"feed.xml", "thoughts.xml"} {
-		if err := writeFile(filepath.Join(dir, name), []byte(store.Feed())); err != nil {
+		if strings.HasSuffix(f.path, ".html") {
+			data = []byte(rewriteRootLinks(string(data), f.depth()))
+		}
+		if err := writeFile(filepath.Join(dir, filepath.FromSlash(f.path)), data); err != nil {
 			return err
 		}
 	}
@@ -157,20 +118,8 @@ func writeSite(dir, contentDir, baseURL string, store *Store) error {
 		}
 	}
 
-	log.Printf("exported %d pages to %s", len(pages), dir)
+	log.Printf("exported %d files to %s", len(files), dir)
 	return nil
-}
-
-func listView(section string, all []*Article) any {
-	return struct {
-		Meta
-		Section  string
-		Articles []*Article
-	}{
-		Meta{Title: section, Active: section},
-		section,
-		all,
-	}
 }
 
 // rewriteRootLinks turns root-absolute URLs into relative ones for a page at

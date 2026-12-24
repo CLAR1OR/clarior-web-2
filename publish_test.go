@@ -173,7 +173,7 @@ func TestPublishDeploysExportToGhPages(t *testing.T) {
 	if got := e.pushes(); got != 1 {
 		t.Fatalf("pushes = %d, want 1", got)
 	}
-	page, ok := e.ghPages("thoughts/test-publish/index.html")
+	page, ok := e.ghPages("test-publish/index.html")
 	if !ok || !strings.Contains(page, "<title>test-publish") {
 		t.Errorf("note page missing on gh-pages (ok=%v):\n%s", ok, page)
 	}
@@ -360,7 +360,7 @@ func TestPublishRetriesAfterFailedPush(t *testing.T) {
 	e.remote = good
 	e.config(e.garden, 0)
 	e.run()
-	if _, ok := e.ghPages("thoughts/a/index.html"); !ok {
+	if _, ok := e.ghPages("a/index.html"); !ok {
 		t.Errorf("not deployed after the remote came back")
 	}
 }

@@ -1,0 +1,16 @@
+{{define "content"}}
+{{template "header" .}}
+{{with .Intro}}<section class="intro body">{{.}}</section>{{end}}
+<section class="list">
+  <ul class="entries">
+  {{range .Notes}}
+    <li>
+      <a class="entry" href="/{{.Slug}}/">
+        <span class="date">{{.DateStr}}</span>
+        <span class="etitle">{{.Title}}</span>
+      </a>
+    </li>
+  {{end}}
+  </ul>
+</section>
+{{end}}

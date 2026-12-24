@@ -232,8 +232,9 @@ func (s *Store) Reload() error {
 
 		base := strings.ToLower(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
 
-		// Top-level about.md / projects.md are standalone pages.
-		if dir := filepath.Dir(rel); dir == "." && (base == "about" || base == "projects") {
+		// Top-level about.md / projects.md are standalone pages, home.md is
+		// the intro of the start page.
+		if dir := filepath.Dir(rel); dir == "." && (base == "about" || base == "projects" || base == "home") {
 			htmlBody, err := renderMarkdown(body)
 			if err != nil {
 				log.Printf("render %s: %v", path, err)
@@ -260,6 +261,12 @@ func (s *Store) Reload() error {
 		slug := fm.Slug
 		if slug == "" {
 			slug = sanitizeSlug(path)
+		}
+		if reservedSlugs[slug] {
+			return fmt.Errorf("%s: slug %q is reserved for a page of the site; rename the file or set slug: in the frontmatter", rel, slug)
+		}
+		if other, clash := bySlug[slug]; clash {
+			return fmt.Errorf("duplicate slug %q: %s and %s; rename one or set slug: in the frontmatter", slug, other.rel, rel)
 		}
 
 		title := fm.Title
@@ -302,10 +309,6 @@ func (s *Store) Reload() error {
 			a.Updated = a.Date
 		}
 
-		if _, clash := bySlug[slug]; clash {
-			log.Printf("slug clash: %q already used, skipping %s", slug, rel)
-			return nil
-		}
 		bySlug[slug] = a
 		notes = append(notes, a)
 		return nil
