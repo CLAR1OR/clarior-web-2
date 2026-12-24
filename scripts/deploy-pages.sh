@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # Export the static site and publish it to the gh-pages branch (GitHub Pages).
-# Use this until .github/workflows/deploy.yml can be pushed — pushing workflow
-# files needs a gh token with the `workflow` scope (gh auth refresh -s workflow).
+# Each run replaces gh-pages with a single fresh commit. With a custom-domain
+# BASE_URL the export contains the CNAME file GitHub Pages needs.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-BASE_URL="${BASE_URL:-https://clar1or.github.io/clarior-web-2}"
+BASE_URL="${BASE_URL:-https://rubenheller.com}"
+GO="${GO:-$(command -v go || echo "$HOME/go-toolchain/bin/go")}"
 OUT="out"
 
-command -v go >/dev/null || { echo "go not on PATH"; exit 1; }
+[ -x "$GO" ] || { echo "go not found: $GO (set GO=/path/to/go)"; exit 1; }
 [ -d static/vendor/katex ] || bash scripts/fetch-assets.sh
 
 rm -rf "$OUT"
-BASE_URL="$BASE_URL" go run . -export "$OUT"
+BASE_URL="$BASE_URL" "$GO" run . -export "$OUT"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
