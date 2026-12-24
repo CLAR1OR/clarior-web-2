@@ -129,9 +129,10 @@ What the site cannot take back:
   (`cache-control: max-age=600`), so a page someone just opened can stay
   reachable that long.
 - Every deploy replaces `gh-pages` with one fresh commit, so old versions are
-  not in the branch history. GitHub still keeps the old commits reachable by
-  their hash for a while, and the push events of a public repo list those
-  hashes. Something that must be gone for sure needs GitHub support.
+  not in the branch history. GitHub still serves a replaced commit to anyone
+  who knows its hash (checked: an export commit replaced 15 minutes earlier
+  was still there). Something that must be gone for sure needs GitHub
+  support.
 - Feed readers and search engines may have kept a copy.
 
 ## Preview (server mode)
