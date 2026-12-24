@@ -360,6 +360,19 @@ func TestPublishReportsExportError(t *testing.T) {
 	}
 }
 
+// Saving a draft under _wip/ (never published) must not trigger a deploy.
+func TestPublishIgnoresUnderscoreDrafts(t *testing.T) {
+	e := newPubEnv(t)
+	e.note("a.md", "One.\n")
+	e.run()
+	e.note("_wip/draft.md", "Not yet.\n")
+	e.note("_test-publish.md", "Not yet either.\n")
+	e.run()
+	if got := e.pushes(); got != 1 {
+		t.Errorf("pushes = %d, want 1 (only drafts changed)", got)
+	}
+}
+
 // A run that overlaps a still-running one (slow push) exits at once.
 func TestPublishExitsWhenAnotherRunHoldsTheLock(t *testing.T) {
 	e := newPubEnv(t)

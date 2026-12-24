@@ -48,11 +48,12 @@ REPO_URL="${REPO_URL:-https://github.com/CLAR1OR/clarior-web-2.git}"
 [ -d "${GARDEN_DIR:-}" ] || fail "GARDEN_DIR is not a directory: ${GARDEN_DIR:-unset}"
 [ -x "$BIN" ] || fail "binary missing: $BIN (run install/install-publisher.sh)"
 
-# Fingerprint: every non-dot file (size, mtime, path), the binary and the
-# target. Dot entries (.garden/state.json, Syncthing temp files) are pruned
-# by name, so the fingerprint ignores the publisher's own state. The path
-# comes last because it may contain spaces.
-LIST="$(find "$GARDEN_DIR" -mindepth 1 -name '.*' -prune -o -type f -printf '%s %T@ %P\n' | sort)"
+# Fingerprint: every publishable file (size, mtime, path), the binary and the
+# target. Entries starting with "." or "_" are pruned by name like skipPath
+# does in the binary: the publisher's own .garden/state.json, Syncthing temp
+# files and drafts under _wip/ never trigger a deploy. The path comes last
+# because it may contain spaces.
+LIST="$(find "$GARDEN_DIR" -mindepth 1 \( -name '.*' -o -name '_*' \) -prune -o -type f -printf '%s %T@ %P\n' | sort)"
 FP="$({ printf '%s\n' "$LIST"; sha256sum <"$BIN"; echo "$BASE_URL $REPO_URL"; } | sha256sum | cut -d' ' -f1)"
 if [ "${FORCE:-0}" != 1 ] && [ "$FP" = "$(cat "$STATE/last-fingerprint" 2>/dev/null)" ]; then
     exit 0
@@ -62,7 +63,7 @@ fi
 # in progress. Exit; the next tick tries again. Uses the ctime, not the
 # mtime: Syncthing keeps the source device's mtime (old, or in the future on
 # a skewed clock), the ctime is when the file landed here.
-NEWEST="$(find "$GARDEN_DIR" -mindepth 1 -name '.*' -prune -o -type f -printf '%C@\n' | awk '$1 > m { m = $1 } END { printf "%d", m }')"
+NEWEST="$(find "$GARDEN_DIR" -mindepth 1 \( -name '.*' -o -name '_*' \) -prune -o -type f -printf '%C@\n' | awk '$1 > m { m = $1 } END { printf "%d", m }')"
 if [ $(( $(date +%s) - NEWEST )) -lt "${QUIET_SECS:-45}" ]; then
     exit 0
 fi
