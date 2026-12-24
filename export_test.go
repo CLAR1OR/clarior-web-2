@@ -16,7 +16,7 @@ func exportFixture(t *testing.T, contentDir, baseURL string) string {
 	initRenderer()
 	parseTemplates()
 	out := t.TempDir()
-	if _, err := exportSite(out, contentDir, baseURL); err != nil {
+	if _, err := exportSite(out, contentDir, baseURL, ""); err != nil {
 		t.Fatalf("exportSite: %v", err)
 	}
 	return out
@@ -26,7 +26,7 @@ func exportFixture(t *testing.T, contentDir, baseURL string) string {
 func TestExportReturnsPublishedNoteCount(t *testing.T) {
 	initRenderer()
 	parseTemplates()
-	n, err := exportSite(t.TempDir(), fixtureDir, "https://example.org")
+	n, err := exportSite(t.TempDir(), fixtureDir, "https://example.org", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestReservedSlugAbortsExport(t *testing.T) {
 		writeNote(t, dir, c.rel, c.content)
 		initRenderer()
 		parseTemplates()
-		_, err := exportSite(t.TempDir(), dir, "https://example.org")
+		_, err := exportSite(t.TempDir(), dir, "https://example.org", "")
 		if err == nil || !strings.Contains(err.Error(), "reserved") || !strings.Contains(err.Error(), c.rel) {
 			t.Errorf("%s: err = %v, want a 'reserved' error naming the file", c.rel, err)
 		}
@@ -155,7 +155,7 @@ func TestDuplicateSlugAbortsExport(t *testing.T) {
 	writeNote(t, dir, "sub/A.md", "Two.\n")
 	initRenderer()
 	parseTemplates()
-	_, err := exportSite(t.TempDir(), dir, "https://example.org")
+	_, err := exportSite(t.TempDir(), dir, "https://example.org", "")
 	if err == nil || !strings.Contains(err.Error(), "a.md") || !strings.Contains(err.Error(), filepath.Join("sub", "A.md")) {
 		t.Errorf("err = %v, want a duplicate-slug error naming both files", err)
 	}

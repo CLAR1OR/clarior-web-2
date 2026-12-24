@@ -27,6 +27,7 @@ type Article struct {
 	Status     string // "seedling" | "budding" | "evergreen"
 	Lang       string // "en" | "de"
 	ReadingMin int
+	Tended     []time.Time // days with a substantial edit, oldest first
 	HTML       template.HTML
 	Body       string // markdown body as rendered (comments and title H1 removed)
 
@@ -152,12 +153,14 @@ func readingMinutes(body string) int {
 type Store struct {
 	dir     string
 	baseURL string
+	base    State // loaded state file (empty without -state)
 
 	mu     sync.RWMutex
 	notes  []*Article // newest first
 	bySlug map[string]*Article
 	pages  map[string]*Page
 	feed   string
+	state  State // base updated with the current notes
 }
 
 func NewStore(dir, baseURL string) *Store {
@@ -192,6 +195,13 @@ func (s *Store) Feed() string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.feed
+}
+
+// State returns the state to persist after the last Reload.
+func (s *Store) State() State {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.state
 }
 
 // Reload re-reads the whole content directory and atomically swaps it in.
@@ -300,14 +310,6 @@ func (s *Store) Reload() error {
 			fmUpdated:  fmUpdated,
 			modTime:    modTime,
 		}
-		a.Date = fmDate
-		if a.Date.IsZero() {
-			a.Date = modTime
-		}
-		a.Updated = fmUpdated
-		if a.Updated.IsZero() {
-			a.Updated = a.Date
-		}
 
 		bySlug[slug] = a
 		notes = append(notes, a)
@@ -317,11 +319,33 @@ func (s *Store) Reload() error {
 		return err
 	}
 
+	// Dates: frontmatter first, then the state (first seen, last edit).
+	state := updateState(s.base, notes, now.In(siteZone))
+	for _, a := range notes {
+		ns := state.Notes[a.Slug]
+		a.Date = a.fmDate
+		if a.Date.IsZero() {
+			a.Date, _ = time.Parse(dayLayout, ns.FirstSeen)
+		}
+		a.Updated = a.fmUpdated
+		if a.Updated.IsZero() && ns.Updated != "" {
+			a.Updated, _ = time.Parse(dayLayout, ns.Updated)
+		}
+		if a.Updated.IsZero() {
+			a.Updated = a.Date
+		}
+		for _, d := range ns.Tended {
+			if t, err := time.Parse(dayLayout, d); err == nil {
+				a.Tended = append(a.Tended, t)
+			}
+		}
+	}
+
 	sortByDateDesc(notes)
 	feed := buildFeed(s.baseURL, notes)
 
 	s.mu.Lock()
-	s.notes, s.bySlug, s.pages, s.feed = notes, bySlug, pages, feed
+	s.notes, s.bySlug, s.pages, s.feed, s.state = notes, bySlug, pages, feed, state
 	s.mu.Unlock()
 
 	log.Printf("loaded %d notes, %d pages", len(notes), len(pages))

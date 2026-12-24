@@ -27,6 +27,7 @@ var templates map[string]*template.Template
 
 func main() {
 	exportDir := flag.String("export", "", "render the site as static files into DIR and exit (for GitHub Pages)")
+	statePath := flag.String("state", "", "state FILE with first-seen and edit dates; the export updates it, the server only reads it")
 	flag.Parse()
 
 	contentDir := env("CONTENT_DIR", "./content")
@@ -37,7 +38,7 @@ func main() {
 	parseTemplates()
 
 	if *exportDir != "" {
-		n, err := exportSite(*exportDir, contentDir, baseURL)
+		n, err := exportSite(*exportDir, contentDir, baseURL, *statePath)
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -46,6 +47,13 @@ func main() {
 	}
 
 	store := NewStore(contentDir, baseURL)
+	if *statePath != "" {
+		st, err := loadState(*statePath)
+		if err != nil {
+			log.Fatal(err)
+		}
+		store.base = st
+	}
 	if err := store.Reload(); err != nil {
 		log.Printf("initial content load: %v", err)
 	}

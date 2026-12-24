@@ -28,13 +28,27 @@ var (
 // exportSite writes the full static site from contentDir into dir and
 // returns the number of published notes. initRenderer() and
 // parseTemplates() must have run already. baseURL is used for the RSS feeds.
-func exportSite(dir, contentDir, baseURL string) (int, error) {
+// With a statePath the state file is read before and written after a
+// successful export; without one nothing is persisted.
+func exportSite(dir, contentDir, baseURL, statePath string) (int, error) {
 	store := NewStore(contentDir, baseURL)
+	if statePath != "" {
+		st, err := loadState(statePath)
+		if err != nil {
+			return 0, err
+		}
+		store.base = st
+	}
 	if err := store.Reload(); err != nil {
 		return 0, fmt.Errorf("load content: %w", err)
 	}
 	if err := writeSite(dir, contentDir, baseURL, store); err != nil {
 		return 0, err
+	}
+	if statePath != "" {
+		if err := saveState(statePath, store.State()); err != nil {
+			return 0, fmt.Errorf("save state: %w", err)
+		}
 	}
 	return len(store.Notes()), nil
 }
