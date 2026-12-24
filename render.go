@@ -10,7 +10,11 @@ import (
 	highlighting "github.com/yuin/goldmark-highlighting/v2"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/renderer"
 	"github.com/yuin/goldmark/renderer/html"
+	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
+	"go.abhg.dev/goldmark/wikilink"
 )
 
 var md goldmark.Markdown
@@ -31,17 +35,31 @@ func initRenderer() {
 		),
 		goldmark.WithParserOptions(
 			parser.WithAutoHeadingID(),
+			// Priority 199: before goldmark's own link parser (200).
+			parser.WithInlineParsers(util.Prioritized(&wikilink.Parser{}, 199)),
 		),
 		goldmark.WithRendererOptions(
 			html.WithUnsafe(), // author's own content; allow raw HTML
+			renderer.WithNodeRenderers(util.Prioritized(wikiRenderer{}, 199)),
 		),
 	)
 }
 
+// renderMarkdown renders src without a link index: every wikilink is
+// marked as missing.
 func renderMarkdown(src []byte) (template.HTML, error) {
+	h, _, err := renderNote(src, nil)
+	return h, err
+}
+
+// renderNote renders src with wikilinks resolved against x and returns the
+// notes it links to.
+func renderNote(src []byte, x *linkIndex) (template.HTML, []*Article, error) {
+	doc := md.Parser().Parse(text.NewReader(src))
+	linked := resolveWikilinks(doc, src, x)
 	var buf bytes.Buffer
-	if err := md.Convert(src, &buf); err != nil {
-		return "", err
+	if err := md.Renderer().Render(&buf, src, doc); err != nil {
+		return "", nil, err
 	}
-	return template.HTML(buf.String()), nil
+	return template.HTML(buf.String()), linked, nil
 }

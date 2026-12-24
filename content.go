@@ -31,9 +31,10 @@ type Article struct {
 	HTML       template.HTML
 	Body       string // markdown body as rendered (comments and title H1 removed)
 
-	rel       string    // path relative to the content dir
-	fmDate    time.Time // zero when the frontmatter has no date
-	fmUpdated time.Time // zero when the frontmatter has no updated
+	rel       string     // path relative to the content dir
+	links     []*Article // notes this one links to (wikilinks)
+	fmDate    time.Time  // zero when the frontmatter has no date
+	fmUpdated time.Time  // zero when the frontmatter has no updated
 	modTime   time.Time
 }
 
@@ -205,10 +206,14 @@ func (s *Store) State() State {
 }
 
 // Reload re-reads the whole content directory and atomically swaps it in.
+// Two passes: first every file is read and indexed (so wikilinks can point
+// to any note), then everything is rendered.
 func (s *Store) Reload() error {
 	notes := []*Article{}
 	bySlug := map[string]*Article{}
 	pages := map[string]*Page{}
+	pageSrc := map[string][]byte{}
+	idx := newLinkIndex()
 
 	info, err := os.Stat(s.dir)
 	if err != nil || !info.IsDir() {
@@ -228,7 +233,11 @@ func (s *Store) Reload() error {
 			}
 			return nil
 		}
-		if d.IsDir() || !strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
+		if d.IsDir() {
+			return nil
+		}
+		if !strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
+			idx.addMedia(rel)
 			return nil
 		}
 
@@ -245,12 +254,7 @@ func (s *Store) Reload() error {
 		// Top-level about.md / projects.md are standalone pages, home.md is
 		// the intro of the start page.
 		if dir := filepath.Dir(rel); dir == "." && (base == "about" || base == "projects" || base == "home") {
-			htmlBody, err := renderMarkdown(body)
-			if err != nil {
-				log.Printf("render %s: %v", path, err)
-				return nil
-			}
-			pages[base] = &Page{Name: base, HTML: htmlBody}
+			pageSrc[base] = body
 			return nil
 		}
 
@@ -288,12 +292,6 @@ func (s *Store) Reload() error {
 		}
 		body = stripTitleH1(body, title)
 
-		htmlBody, err := renderMarkdown(body)
-		if err != nil {
-			log.Printf("render %s: %v", path, err)
-			return nil
-		}
-
 		a := &Article{
 			Slug:       slug,
 			Title:      title,
@@ -303,7 +301,6 @@ func (s *Store) Reload() error {
 			Status:     pick(rel, "status", fm.Status, noteStatuses, map[string]string{"complete": "evergreen"}),
 			Lang:       pick(rel, "lang", fm.Lang, noteLangs, nil),
 			ReadingMin: readingMinutes(string(body)),
-			HTML:       htmlBody,
 			Body:       string(body),
 			rel:        rel,
 			fmDate:     fmDate,
@@ -317,6 +314,29 @@ func (s *Store) Reload() error {
 	})
 	if err != nil {
 		return err
+	}
+
+	// Pass 2: render with every note, page and media file known.
+	idx.addNotes(notes)
+	for _, name := range []string{"about", "projects"} {
+		if _, ok := pageSrc[name]; ok {
+			idx.pages[name] = "/" + name + "/"
+		}
+	}
+	for name, src := range pageSrc {
+		h, _, err := renderNote(src, idx)
+		if err != nil {
+			log.Printf("render %s.md: %v", name, err)
+			continue
+		}
+		pages[name] = &Page{Name: name, HTML: h}
+	}
+	for _, a := range notes {
+		h, linked, err := renderNote([]byte(a.Body), idx)
+		if err != nil {
+			log.Printf("render %s: %v", a.rel, err)
+		}
+		a.HTML, a.links = h, linked
 	}
 
 	// Dates: frontmatter first, then the state (first seen, last edit).
