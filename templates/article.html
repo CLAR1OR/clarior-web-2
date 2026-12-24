@@ -1,10 +1,19 @@
 {{define "content"}}
 {{template "header" .}}
-<article class="post">
-  <h1 class="post-title">{{.Article.Title}}</h1>
-  <div class="post-meta">{{.Article.DateStr}}</div>
-  <div class="body">{{.Article.HTML}}</div>
-  {{- with .Article.Backlinks}}
+{{- with .Article}}
+<article class="post" lang="{{.Lang}}" data-type="{{.Type}}" data-status="{{.Status}}">
+  <h1 class="post-title">{{.Title}}</h1>
+  <p class="post-meta note-meta">
+    <span class="item-type">{{.Type}}</span>
+    <span class="item-status" title="{{.Status}}">{{.Status}}</span>
+    <span class="note-started">started <time datetime="{{.DateStr}}">{{.DateStr}}</time></span>
+    {{- if ne .UpdatedStr .DateStr}}
+    <span class="note-edited">last edited <time datetime="{{.UpdatedStr}}">{{.UpdatedStr}}</time></span>
+    {{- end}}
+    <span class="item-read">{{.ReadingMin}} min read</span>
+  </p>
+  <div class="body">{{.HTML}}</div>
+  {{- with .Backlinks}}
   <section class="backlinks">
     <h2 class="section-title">links to this note</h2>
     <ul class="backlink-list">
@@ -17,6 +26,7 @@
     </ul>
   </section>
   {{- end}}
-  <a class="back" href="/{{.Article.Type}}s/">&lt;&nbsp;{{.Article.Type}}s</a>
+  <a class="back" href="/{{.Type}}s/">&lt;&nbsp;{{.Type}}s</a>
 </article>
+{{- end}}
 {{end}}

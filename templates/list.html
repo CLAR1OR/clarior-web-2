@@ -2,14 +2,16 @@
 {{template "header" .}}
 <section class="list">
 {{if .Articles}}
-  <ul class="entries">
+  <ul class="entries note-list">
   {{range .Articles}}
-    <li>
+    <li class="note-item" data-type="{{.Type}}" data-status="{{.Status}}">
       <a class="entry" href="/{{.Slug}}/">
         <span class="date">{{.UpdatedStr}}</span>
         <span class="etitle">{{.Title}}</span>
       </a>
-      {{with .Blurb}}<p class="blurb">{{.}}</p>{{end}}
+      <span class="item-status" title="{{.Status}}">{{.Status}}</span>
+      <span class="item-read">{{.ReadingMin}} min</span>
+      {{with .Blurb}}<p class="blurb item-blurb">{{.}}</p>{{end}}
     </li>
   {{end}}
   </ul>
