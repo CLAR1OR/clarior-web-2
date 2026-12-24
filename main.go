@@ -63,16 +63,13 @@ func main() {
 		render(w, "landing", struct{ Meta }{Meta{Title: "", Active: ""}})
 	})
 
-	mux.HandleFunc("GET /thoughts", listHandler(store, "thoughts"))
-	mux.HandleFunc("GET /stories", listHandler(store, "stories"))
-	mux.HandleFunc("GET /thoughts/{slug}", articleHandler(store, "thoughts"))
-	mux.HandleFunc("GET /stories/{slug}", articleHandler(store, "stories"))
+	mux.HandleFunc("GET /thoughts", listHandler(store))
+	mux.HandleFunc("GET /thoughts/{slug}", articleHandler(store))
 	mux.HandleFunc("GET /projects", pageHandler(store, "projects"))
 	mux.HandleFunc("GET /about", pageHandler(store, "about"))
 
-	mux.HandleFunc("GET /feed.xml", feedHandler(store, ""))
-	mux.HandleFunc("GET /thoughts.xml", feedHandler(store, "thoughts"))
-	mux.HandleFunc("GET /stories.xml", feedHandler(store, "stories"))
+	mux.HandleFunc("GET /feed.xml", feedHandler(store))
+	mux.HandleFunc("GET /thoughts.xml", feedHandler(store))
 
 	// Embedded CSS/JS/fonts/katex.
 	staticSub, _ := fs.Sub(staticFS, "static")
@@ -90,29 +87,15 @@ func main() {
 	log.Fatal(srv.ListenAndServe())
 }
 
-func listHandler(s *Store, section string) http.HandlerFunc {
+func listHandler(s *Store) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		all := s.List(section)
-		tag := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("tag")))
-		render(w, "list", struct {
-			Meta
-			Section   string
-			Articles  []*Article
-			Tags      []string
-			ActiveTag string
-		}{
-			Meta{Title: section, Active: section},
-			section,
-			filterByTag(all, tag),
-			secondaryTags(all, section),
-			tag,
-		})
+		render(w, "list", listView("thoughts", s.Notes()))
 	}
 }
 
-func articleHandler(s *Store, section string) http.HandlerFunc {
+func articleHandler(s *Store) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		a := s.Article(section, r.PathValue("slug"))
+		a := s.Note(r.PathValue("slug"))
 		if a == nil {
 			notFound(w)
 			return
@@ -120,7 +103,7 @@ func articleHandler(s *Store, section string) http.HandlerFunc {
 		render(w, "article", struct {
 			Meta
 			Article *Article
-		}{Meta{Title: a.Title, Active: section}, a})
+		}{Meta{Title: a.Title, Active: "thoughts"}, a})
 	}
 }
 

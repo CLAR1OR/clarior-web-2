@@ -24,7 +24,6 @@ import (
 )
 
 var (
-	tagLinkRE  = regexp.MustCompile(`href="/(thoughts|stories)\?tag=([^"]+)"`)
 	rootLinkRE = regexp.MustCompile(`(href|src)="/"`)
 	absLinkRE  = regexp.MustCompile(`(href|src)="/`)
 	cssURLRE   = regexp.MustCompile(`url\("/static/`)
@@ -41,7 +40,7 @@ func exportSite(dir, contentDir, baseURL string) (int, error) {
 	if err := writeSite(dir, contentDir, baseURL, store); err != nil {
 		return 0, err
 	}
-	return len(store.List("thoughts")) + len(store.List("stories")), nil
+	return len(store.Notes()), nil
 }
 
 func writeSite(dir, contentDir, baseURL string, store *Store) error {
@@ -60,21 +59,16 @@ func writeSite(dir, contentDir, baseURL string, store *Store) error {
 	pages = append(pages, page{"index.html", 0, "landing", struct{ Meta }{Meta{Title: "", Active: ""}}})
 	pages = append(pages, page{"404.html", 0, "notfound", struct{ Meta }{Meta{Title: "404", Active: ""}}})
 
-	for _, section := range []string{"thoughts", "stories"} {
-		all := store.List(section)
-		pages = append(pages, page{section + "/index.html", 1, "list", listView(section, all, "")})
-		for _, tag := range secondaryTags(all, section) {
-			pages = append(pages, page{section + "/" + tag + "/index.html", 2, "list", listView(section, all, tag)})
-		}
-		for _, a := range all {
-			pages = append(pages, page{
-				section + "/" + a.Slug + "/index.html", 2, "article",
-				struct {
-					Meta
-					Article *Article
-				}{Meta{Title: a.Title, Active: section}, a},
-			})
-		}
+	all := store.Notes()
+	pages = append(pages, page{"thoughts/index.html", 1, "list", listView("thoughts", all)})
+	for _, a := range all {
+		pages = append(pages, page{
+			"thoughts/" + a.Slug + "/index.html", 2, "article",
+			struct {
+				Meta
+				Article *Article
+			}{Meta{Title: a.Title, Active: "thoughts"}, a},
+		})
 	}
 	for _, name := range []string{"about", "projects"} {
 		if p := store.Page(name); p != nil {
@@ -97,12 +91,8 @@ func writeSite(dir, contentDir, baseURL string, store *Store) error {
 	}
 
 	// RSS feeds with absolute links.
-	for section, name := range map[string]string{"": "feed.xml", "thoughts": "thoughts.xml", "stories": "stories.xml"} {
-		xml := store.Feed(section)
-		if xml == "" {
-			continue
-		}
-		if err := writeFile(filepath.Join(dir, name), []byte(xml)); err != nil {
+	for _, name := range []string{"feed.xml", "thoughts.xml"} {
+		if err := writeFile(filepath.Join(dir, name), []byte(store.Feed())); err != nil {
 			return err
 		}
 	}
@@ -171,26 +161,21 @@ func writeSite(dir, contentDir, baseURL string, store *Store) error {
 	return nil
 }
 
-func listView(section string, all []*Article, tag string) any {
+func listView(section string, all []*Article) any {
 	return struct {
 		Meta
-		Section   string
-		Articles  []*Article
-		Tags      []string
-		ActiveTag string
+		Section  string
+		Articles []*Article
 	}{
 		Meta{Title: section, Active: section},
 		section,
-		filterByTag(all, tag),
-		secondaryTags(all, section),
-		tag,
+		all,
 	}
 }
 
 // rewriteRootLinks turns root-absolute URLs into relative ones for a page at
-// the given directory depth, after mapping ?tag= links to real paths.
+// the given directory depth.
 func rewriteRootLinks(html string, depth int) string {
-	html = tagLinkRE.ReplaceAllString(html, `href="/$1/$2/"`)
 	up := strings.Repeat("../", depth)
 	if up == "" {
 		up = "./"

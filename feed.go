@@ -7,37 +7,26 @@ import (
 	"github.com/gorilla/feeds"
 )
 
-// buildFeed renders an RSS document for a section ("" = combined).
-func buildFeed(baseURL, section string, articles []*Article) string {
-	title := "clarior"
-	link := baseURL
-	switch section {
-	case "thoughts":
-		title = "clarior — thoughts"
-		link = baseURL + "/thoughts"
-	case "stories":
-		title = "clarior — stories"
-		link = baseURL + "/stories"
-	}
-
+// buildFeed renders the RSS document for all notes.
+func buildFeed(baseURL string, notes []*Article) string {
 	updated := time.Time{}
-	if len(articles) > 0 {
-		updated = articles[0].Date
+	if len(notes) > 0 {
+		updated = notes[0].Date
 	}
 
 	feed := &feeds.Feed{
-		Title:       title,
-		Link:        &feeds.Link{Href: link},
+		Title:       "clarior",
+		Link:        &feeds.Link{Href: baseURL},
 		Description: "writings by ruben",
 		Author:      &feeds.Author{Name: "ruben"},
 		Created:     updated,
 	}
 
-	for _, a := range articles {
+	for _, a := range notes {
 		feed.Items = append(feed.Items, &feeds.Item{
 			Title:       a.Title,
-			Link:        &feeds.Link{Href: baseURL + "/" + a.Section + "/" + a.Slug},
-			Id:          baseURL + "/" + a.Section + "/" + a.Slug,
+			Link:        &feeds.Link{Href: baseURL + "/thoughts/" + a.Slug},
+			Id:          baseURL + "/thoughts/" + a.Slug,
 			Description: a.Blurb,
 			Created:     a.Date,
 		})
@@ -50,9 +39,9 @@ func buildFeed(baseURL, section string, articles []*Article) string {
 	return rss
 }
 
-func feedHandler(s *Store, section string) http.HandlerFunc {
+func feedHandler(s *Store) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
-		_, _ = w.Write([]byte(s.Feed(section)))
+		_, _ = w.Write([]byte(s.Feed()))
 	}
 }

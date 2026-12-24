@@ -1,19 +1,11 @@
 {{define "content"}}
 {{template "header" .}}
 <section class="list">
-{{if .Tags}}
-  <nav class="tagbar">
-    <a href="/{{.Section}}" class="{{if not .ActiveTag}}active{{end}}">all</a>
-    {{range .Tags}}
-    <a href="/{{$.Section}}?tag={{.}}" class="{{if eq . $.ActiveTag}}active{{end}}">{{.}}</a>
-    {{end}}
-  </nav>
-{{end}}
 {{if .Articles}}
   <ul class="entries">
   {{range .Articles}}
     <li>
-      <a class="entry" href="/{{.Section}}/{{.Slug}}">
+      <a class="entry" href="/thoughts/{{.Slug}}">
         <span class="date">{{.DateStr}}</span>
         <span class="etitle">{{.Title}}</span>
       </a>

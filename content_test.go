@@ -32,7 +32,7 @@ func writeNote(t *testing.T, dir, rel, content string) {
 
 func TestNoteWithoutFrontmatterIsPublished(t *testing.T) {
 	s := loadStore(t, fixtureDir)
-	a := s.Article("thoughts", "bare")
+	a := s.Note("bare")
 	if a == nil {
 		t.Fatalf("bare.md (no frontmatter, outside thoughts/) was skipped")
 	}
@@ -42,7 +42,7 @@ func TestNoteWithoutFrontmatterIsPublished(t *testing.T) {
 }
 
 func TestH1UsedAsTitleIsRemovedFromBody(t *testing.T) {
-	a := loadStore(t, fixtureDir).Article("thoughts", "bare")
+	a := loadStore(t, fixtureDir).Note("bare")
 	if a == nil {
 		t.Fatal("bare not found")
 	}
@@ -54,7 +54,7 @@ func TestH1UsedAsTitleIsRemovedFromBody(t *testing.T) {
 func TestH1MatchingFrontmatterTitleIsRemovedCaseInsensitive(t *testing.T) {
 	dir := t.TempDir()
 	writeNote(t, dir, "c.md", "---\ntitle: On Clarity\n---\n\n#  on clarity \n\nBody.\n")
-	a := loadStore(t, dir).Article("thoughts", "c")
+	a := loadStore(t, dir).Note("c")
 	if a == nil || strings.Contains(string(a.HTML), "<h1") {
 		t.Fatalf("matching H1 not removed: %+v", a)
 	}
@@ -63,7 +63,7 @@ func TestH1MatchingFrontmatterTitleIsRemovedCaseInsensitive(t *testing.T) {
 func TestH1DifferentFromTitleStays(t *testing.T) {
 	dir := t.TempDir()
 	writeNote(t, dir, "d.md", "---\ntitle: On Clarity\n---\n# Something Else\n\nBody.\n")
-	a := loadStore(t, dir).Article("thoughts", "d")
+	a := loadStore(t, dir).Note("d")
 	if a == nil || !strings.Contains(string(a.HTML), "Something Else</h1>") {
 		t.Fatalf("non-matching H1 was removed: %+v", a)
 	}
@@ -72,7 +72,7 @@ func TestH1DifferentFromTitleStays(t *testing.T) {
 func TestTitleFallsBackToFilenameNotSlug(t *testing.T) {
 	dir := t.TempDir()
 	writeNote(t, dir, "My First Note.md", "Just one sentence.\n")
-	a := loadStore(t, dir).Article("thoughts", "my-first-note")
+	a := loadStore(t, dir).Note("my-first-note")
 	if a == nil {
 		t.Fatalf("note not found under slug my-first-note")
 	}
@@ -84,7 +84,7 @@ func TestTitleFallsBackToFilenameNotSlug(t *testing.T) {
 func TestTitleIgnoresLowerLevelHeadings(t *testing.T) {
 	dir := t.TempDir()
 	writeNote(t, dir, "sub.md", "## Only A Subheading\n\nText.\n")
-	a := loadStore(t, dir).Article("thoughts", "sub")
+	a := loadStore(t, dir).Note("sub")
 	if a == nil || a.Title != "sub" {
 		t.Fatalf("got %+v, want title %q (only an H1 is a title)", a, "sub")
 	}
@@ -93,7 +93,7 @@ func TestTitleIgnoresLowerLevelHeadings(t *testing.T) {
 func TestTitleIgnoresHashLinesInCodeBlocks(t *testing.T) {
 	dir := t.TempDir()
 	writeNote(t, dir, "script.md", "Run this:\n\n```sh\n# install deps\nmake\n```\n")
-	a := loadStore(t, dir).Article("thoughts", "script")
+	a := loadStore(t, dir).Note("script")
 	if a == nil || a.Title != "script" {
 		t.Fatalf("got %+v, want title %q (a shell comment is no heading)", a, "script")
 	}
@@ -116,7 +116,7 @@ func TestSanitizeSlugTransliterates(t *testing.T) {
 func TestUmlautFilenameKeepsTitleAndGetsTransliteratedSlug(t *testing.T) {
 	dir := t.TempDir()
 	writeNote(t, dir, "Über Größe.md", "Ein Satz.\n")
-	a := loadStore(t, dir).Article("thoughts", "ueber-groesse")
+	a := loadStore(t, dir).Note("ueber-groesse")
 	if a == nil || a.Title != "Über Größe" {
 		t.Fatalf("got %+v, want slug ueber-groesse with title %q", a, "Über Größe")
 	}
@@ -148,7 +148,7 @@ func TestSkipPath(t *testing.T) {
 func TestObsidianCommentsAreNotPublished(t *testing.T) {
 	dir := t.TempDir()
 	writeNote(t, dir, "c.md", "Visible %%inline secret%% text.\n\n%%\nblock secret\nover lines\n%%\n\nAfter.\n")
-	a := loadStore(t, dir).Article("thoughts", "c")
+	a := loadStore(t, dir).Note("c")
 	if a == nil {
 		t.Fatal("note missing")
 	}
@@ -162,5 +162,91 @@ func TestObsidianCommentsAreNotPublished(t *testing.T) {
 		if !strings.Contains(html, keep) {
 			t.Errorf("lost visible text %q:\n%s", keep, html)
 		}
+	}
+}
+
+// P2.1 data model: type, status, lang with defaults.
+
+func TestNoteDefaultsToSeedlingNoteInEnglish(t *testing.T) {
+	a := loadStore(t, fixtureDir).Note("bare")
+	if a == nil {
+		t.Fatal("bare not found")
+	}
+	if a.Type != "note" || a.Status != "seedling" || a.Lang != "en" {
+		t.Errorf("type/status/lang = %q/%q/%q, want note/seedling/en", a.Type, a.Status, a.Lang)
+	}
+}
+
+func TestNoteReadsTypeStatusLangFromFrontmatter(t *testing.T) {
+	dir := t.TempDir()
+	writeNote(t, dir, "e.md", "---\ntype: essay\nstatus: budding\nlang: de\n---\nText.\n")
+	a := loadStore(t, dir).Note("e")
+	if a == nil {
+		t.Fatal("e not found")
+	}
+	if a.Type != "essay" || a.Status != "budding" || a.Lang != "de" {
+		t.Errorf("type/status/lang = %q/%q/%q, want essay/budding/de", a.Type, a.Status, a.Lang)
+	}
+}
+
+func TestStatusCompleteMeansEvergreen(t *testing.T) {
+	dir := t.TempDir()
+	writeNote(t, dir, "c.md", "---\nstatus: Complete\n---\nText.\n")
+	if a := loadStore(t, dir).Note("c"); a == nil || a.Status != "evergreen" {
+		t.Fatalf("got %+v, want status evergreen", a)
+	}
+}
+
+// Unknown values are a warning, never a reason to drop the note.
+func TestUnknownTypeStatusLangFallBackToDefaults(t *testing.T) {
+	dir := t.TempDir()
+	writeNote(t, dir, "u.md", "---\ntype: poem\nstatus: ripe\nlang: fr\n---\nText.\n")
+	a := loadStore(t, dir).Note("u")
+	if a == nil {
+		t.Fatal("note with unknown values was dropped")
+	}
+	if a.Type != "note" || a.Status != "seedling" || a.Lang != "en" {
+		t.Errorf("type/status/lang = %q/%q/%q, want note/seedling/en", a.Type, a.Status, a.Lang)
+	}
+}
+
+func TestReadingMinutesAreWordsOver220AtLeastOne(t *testing.T) {
+	cases := []struct {
+		words, want int
+	}{{3, 1}, {219, 1}, {440, 2}, {659, 2}, {660, 3}}
+	for _, c := range cases {
+		dir := t.TempDir()
+		writeNote(t, dir, "r.md", strings.Repeat("word ", c.words)+"\n")
+		a := loadStore(t, dir).Note("r")
+		if a == nil || a.ReadingMin != c.want {
+			t.Errorf("%d words: got %+v, want ReadingMin %d", c.words, a, c.want)
+		}
+	}
+}
+
+func TestUpdatedComesFromFrontmatterElseDate(t *testing.T) {
+	dir := t.TempDir()
+	writeNote(t, dir, "u.md", "---\ndate: 2026-01-02\nupdated: 2026-03-04\n---\nText.\n")
+	writeNote(t, dir, "d.md", "---\ndate: 2026-01-02\n---\nText.\n")
+	s := loadStore(t, dir)
+	if a := s.Note("u"); a == nil || a.Updated.Format("2006-01-02") != "2026-03-04" {
+		t.Errorf("u: got %+v, want Updated 2026-03-04", a)
+	}
+	if a := s.Note("d"); a == nil || a.Updated.Format("2006-01-02") != "2026-01-02" {
+		t.Errorf("d: got %+v, want Updated = Date 2026-01-02", a)
+	}
+}
+
+func TestNotesAreSortedNewestFirst(t *testing.T) {
+	dir := t.TempDir()
+	writeNote(t, dir, "old.md", "---\ndate: 2025-01-01\n---\nA.\n")
+	writeNote(t, dir, "new.md", "---\ndate: 2026-01-01\n---\nB.\n")
+	writeNote(t, dir, "sub/mid.md", "---\ndate: 2025-06-01\n---\nC.\n")
+	var got []string
+	for _, a := range loadStore(t, dir).Notes() {
+		got = append(got, a.Slug)
+	}
+	if strings.Join(got, ",") != "new,mid,old" {
+		t.Errorf("Notes() = %v, want [new mid old]", got)
 	}
 }
