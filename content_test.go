@@ -144,3 +144,23 @@ func TestSkipPath(t *testing.T) {
 		}
 	}
 }
+
+func TestObsidianCommentsAreNotPublished(t *testing.T) {
+	dir := t.TempDir()
+	writeNote(t, dir, "c.md", "Visible %%inline secret%% text.\n\n%%\nblock secret\nover lines\n%%\n\nAfter.\n")
+	a := loadStore(t, dir).Article("thoughts", "c")
+	if a == nil {
+		t.Fatal("note missing")
+	}
+	html := string(a.HTML)
+	for _, leak := range []string{"secret", "over lines", "%%"} {
+		if strings.Contains(html, leak) || strings.Contains(a.Body, leak) {
+			t.Errorf("comment text %q leaked:\n%s", leak, html)
+		}
+	}
+	for _, keep := range []string{"Visible", "text.", "After."} {
+		if !strings.Contains(html, keep) {
+			t.Errorf("lost visible text %q:\n%s", keep, html)
+		}
+	}
+}

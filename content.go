@@ -174,6 +174,7 @@ func (s *Store) Reload() error {
 			return nil
 		}
 		fm, body := splitFrontmatter(raw)
+		body = stripComments(body)
 
 		rel, _ := filepath.Rel(s.dir, path)
 		base := strings.ToLower(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
