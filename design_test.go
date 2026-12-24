@@ -267,3 +267,22 @@ func TestHeadHasDescriptionOpenGraphAndFavicon(t *testing.T) {
 	}
 	assertExists(t, out, "static/favicon.svg")
 }
+
+// Code blocks use a dark Chroma style in the palette of variant A: the
+// panel background of the stylesheet, green strings, amber types.
+func TestCodeHighlightingMatchesTheVariant(t *testing.T) {
+	initRenderer()
+	h, err := renderMarkdown([]byte("```go\npackage main\n\nfunc main() { var s string = \"x\"; _ = s }\n```\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(h)
+	for _, want := range []string{"background-color:#0d0d0d", "color:#8fd694", "color:#e6c07b"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("highlighted code lacks %s:\n%s", want, html)
+		}
+	}
+	if strings.Contains(html, "#0d1117") {
+		t.Errorf("still github-dark:\n%s", html)
+	}
+}

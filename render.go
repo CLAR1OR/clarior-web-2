@@ -5,7 +5,9 @@ import (
 	"html/template"
 	"strings"
 
+	"github.com/alecthomas/chroma/v2"
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
+	"github.com/alecthomas/chroma/v2/styles"
 	mathjax "github.com/litao91/goldmark-mathjax"
 	"github.com/yuin/goldmark"
 	highlighting "github.com/yuin/goldmark-highlighting/v2"
@@ -20,6 +22,25 @@ import (
 
 var md goldmark.Markdown
 
+// codeStyle is One Dark in the palette of variant A (static/css/style.css):
+// the panel background, the green of links and "+" for strings, the
+// amber of "~" for types and constants.
+func codeStyle() *chroma.Style {
+	s, err := styles.Get("onedark").Builder().
+		Add(chroma.Background, "#d2d2d2 bg:#0d0d0d").
+		Add(chroma.LiteralString, "#8fd694").
+		Add(chroma.KeywordType, "#e6c07b").
+		Add(chroma.KeywordConstant, "#e6c07b").
+		Add(chroma.NameBuiltin, "#e6c07b").
+		Add(chroma.NameClass, "#e6c07b").
+		Add(chroma.Comment, "#7f848e").
+		Build()
+	if err != nil {
+		return styles.Get("onedark")
+	}
+	return s
+}
+
 func initRenderer() {
 	md = goldmark.New(
 		goldmark.WithExtensions(
@@ -28,7 +49,7 @@ func initRenderer() {
 			extension.Typographer,
 			mathjax.MathJax,
 			highlighting.NewHighlighting(
-				highlighting.WithStyle("github-dark"),
+				highlighting.WithCustomStyle(codeStyle()),
 				highlighting.WithFormatOptions(
 					chromahtml.WithClasses(false),
 				),
