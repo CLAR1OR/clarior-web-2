@@ -106,12 +106,16 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 	if p := s.Page("home"); p != nil {
 		intro = p.HTML
 	}
+	stream := buildStream(notes)
+	if len(stream) > streamLimit {
+		stream = stream[:streamLimit]
+	}
 	files := []siteFile{
 		{path: "index.html", kind: "home", data: struct {
 			Meta
-			Intro template.HTML
-			Notes []*Article
-		}{meta("", ""), intro, notes}},
+			Intro  template.HTML
+			Stream []Event
+		}{meta("", ""), intro, stream}},
 		{path: "404.html", kind: "notfound", data: struct{ Meta }{meta("404", "")}},
 	}
 	for _, t := range noteTypes {

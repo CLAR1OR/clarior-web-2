@@ -1,16 +1,17 @@
 {{define "content"}}
 {{template "header" .}}
 {{with .Intro}}<section class="intro body">{{.}}</section>{{end}}
-<section class="list">
-  <ul class="entries">
-  {{range .Notes}}
-    <li>
-      <a class="entry" href="/{{.Slug}}/">
-        <span class="date">{{.DateStr}}</span>
-        <span class="etitle">{{.Title}}</span>
-      </a>
+<section class="stream list">
+  <ol class="stream-list entries">
+  {{- range .Stream}}
+    <li class="stream-item" data-type="{{.Note.Type}}" data-event="{{.Kind}}">
+      <span class="ev" title="{{.Kind}}">{{if eq .Kind "new"}}+{{else}}~{{end}}</span>
+      <a class="item-title" href="/{{.Note.Slug}}/">{{.Note.Title}}</a>
+      <span class="item-type">{{.Note.Type}}</span>
+      <span class="item-read">{{.Note.ReadingMin}} min</span>
+      <time class="item-date" datetime="{{.DateStr}}">{{.DateStr}}</time>
     </li>
-  {{end}}
-  </ul>
+  {{- end}}
+  </ol>
 </section>
 {{end}}
