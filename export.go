@@ -99,13 +99,14 @@ func exportSite(dir, contentDir, baseURL string) error {
 		}
 	}
 
-	// Static assets (css/js/fonts/katex), with absolute url() refs in CSS
+	// Static assets (css/js/fonts/katex) from the embedded staticFS, so the
+	// binary works from any working directory. Absolute url() refs in CSS are
 	// rewritten relative to the stylesheet's own location (static/css/).
-	if err := filepath.WalkDir("static", func(path string, d fs.DirEntry, err error) error {
+	if err := fs.WalkDir(staticFS, "static", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		data, err := os.ReadFile(path)
+		data, err := fs.ReadFile(staticFS, path)
 		if err != nil {
 			return err
 		}

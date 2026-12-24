@@ -65,3 +65,27 @@ func TestExportOmitsDrafts(t *testing.T) {
 		t.Errorf("draft leaked into feed.xml")
 	}
 }
+
+// The binary must not depend on the repo checkout: static assets come from
+// the embedded staticFS, so exporting from another working directory works.
+func TestExportIsSelfContained(t *testing.T) {
+	contentDir, err := filepath.Abs(fixtureDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	out := exportFixture(t, contentDir, "https://example.org")
+	assertExists(t, out,
+		"index.html",
+		"static/css/style.css",
+		"static/js/name.js",
+		"media/images/pixel.png",
+	)
+	css, err := os.ReadFile(filepath.Join(out, "static", "css", "style.css"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(css), `url("/static/`) {
+		t.Errorf("style.css still has root-absolute url(\"/static/...\") refs")
+	}
+}
