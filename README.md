@@ -83,23 +83,42 @@ docker compose up --build
 | `ADDR`        | `:8080`                   | Listen address                       |
 | `BASE_URL`    | `http://localhost:8080`   | Absolute base for RSS links          |
 
-## Static export (GitHub Pages)
+## Publishing
 
-The site is live at https://rubenheller.com (GitHub Pages, `gh-pages` branch).
-GitHub Pages cannot run the Go server, so the binary renders the whole site
-to static files instead:
+Put the file into `GARDEN_DIR`. Done.
+
+The site is live at https://rubenheller.com (GitHub Pages, `gh-pages`
+branch). The user timer `clarior-publish.timer` on heimdall runs
+`scripts/publish.sh` every minute. When a publishable file changed and
+nothing changed for 45 s, it exports the site with the installed binary and
+replaces `gh-pages` with one fresh commit. A new or edited note is live after
+2 to 3 minutes; deleting it, moving it to `_wip/` or setting `draft: true`
+takes it down the same way.
+
+- Safety net: no deploy when the export has no notes or fewer than half of the
+  last deploy (half-synced folder). `FORCE=1 bash scripts/publish.sh`
+  overrides.
+- Failures go to the HUD once per distinct error (`hermes-notify`).
+- Log: `~/.local/state/clarior/publish.log`. Config:
+  `~/.config/clarior/publish.env`.
+
+Code changes go live only through the installer, which runs the tests first:
 
 ```sh
-bash scripts/fetch-assets.sh          # fonts + KaTeX (once)
-BASE_URL=https://rubenheller.com go run . -export out
+bash install/install-publisher.sh
 ```
 
-`out/` contains the full site (directory-per-page layout, relative links so it
-works under any base path, `?tag=` filters as real pages, feeds, media, and a
-`CNAME` file when `BASE_URL` is a custom domain).
+It builds `~/.local/share/clarior/clarior`, installs the timer and publishes
+once. Manual export for a look at the result:
 
-`bash scripts/deploy-pages.sh` runs the export and replaces the `gh-pages`
-branch with it (finds `go` on PATH or in `~/go-toolchain/bin/go`).
+```sh
+CONTENT_DIR="/home/clarior/Syncthing/0 vault/garden" BASE_URL=https://rubenheller.com \
+  ~/go-toolchain/bin/go run . -export /tmp/site
+```
+
+The export is a directory-per-page layout with relative links, `?tag=`
+filters as real pages, feeds, media, and a `CNAME` file when `BASE_URL` is a
+custom domain.
 
 DNS for `rubenheller.com` is at Cloudflare. Keep both records (`@`, `www`) on
 "DNS only" (proxy off), otherwise GitHub cannot issue or renew the TLS
