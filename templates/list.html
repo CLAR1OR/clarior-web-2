@@ -9,8 +9,7 @@
         <span class="date">{{.UpdatedStr}}</span>
         <span class="etitle">{{.Title}}</span>
       </a>
-      <span class="item-status" title="{{.Status}}">{{.Status}}</span>
-      <span class="item-read">{{.ReadingMin}} min</span>
+      <p class="blurb item-meta"><span class="item-status" title="{{.Status}}">{{.Status}}</span> <span class="item-read">{{.ReadingMin}} min</span></p>
       {{with .Blurb}}<p class="blurb item-blurb">{{.}}</p>{{end}}
     </li>
   {{end}}
