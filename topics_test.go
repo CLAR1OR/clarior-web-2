@@ -84,7 +84,7 @@ func TestTagsLinkToTheirTopic(t *testing.T) {
 	if page := readOut(t, out, "untagged/index.html"); strings.Contains(page, "item-tags") {
 		t.Errorf("a note without tags has no tag span:\n%s", page)
 	}
-	if list := readOut(t, out, "notes/index.html"); !strings.Contains(list, `<a class="tag" href="../topics/ueber-groesse/">Über Größe</a>`) {
+	if list := readOut(t, out, "writing/index.html"); !strings.Contains(list, `<a class="tag" href="../topics/ueber-groesse/">Über Größe</a>`) {
 		t.Errorf("list lacks the linked tag:\n%s", list)
 	}
 }
@@ -110,16 +110,17 @@ func TestTagsDifferingInCaseAreOneTopic(t *testing.T) {
 }
 
 // The old tag pages /thoughts/<tag>/ keep working. knowledge and pedagogy
-// are topics now; essay and short were the type tags (P1.4), so they go to
-// the type lists. A tag that no note carries anymore goes to /topics/.
+// are topics now; essay and short were the type tags (P1.4), so they go
+// straight to their section of /writing/ (not through the /essays/ and
+// /notes/ stubs). A tag that no note carries anymore goes to /topics/.
 func TestOldTagPagesRedirect(t *testing.T) {
 	for _, c := range []struct {
 		dir, rel, refresh string
 	}{
 		{topicsGarden(t), "thoughts/knowledge/index.html", `url=../../topics/knowledge/"`},
 		{topicsGarden(t), "thoughts/pedagogy/index.html", `url=../../topics/pedagogy/"`},
-		{topicsGarden(t), "thoughts/essay/index.html", `url=../../essays/"`},
-		{topicsGarden(t), "thoughts/short/index.html", `url=../../notes/"`},
+		{topicsGarden(t), "thoughts/essay/index.html", `url=../../writing/#essays"`},
+		{topicsGarden(t), "thoughts/short/index.html", `url=../../writing/#notes"`},
 		{fixtureDir, "thoughts/knowledge/index.html", `url=../../topics/"`},
 	} {
 		page := readOut(t, exportFixture(t, c.dir, "https://example.org"), c.rel)
@@ -140,13 +141,12 @@ func TestOldNoteURLWinsOverOldTagPage(t *testing.T) {
 	}
 }
 
-// Navigation order as in the mockup: notes essays topics about; topics
-// only when there are tags.
-func TestNavigationHasTopicsAfterTheTypes(t *testing.T) {
+// Navigation order: writing topics about; topics only when there are tags.
+func TestNavigationHasTopicsAfterWriting(t *testing.T) {
 	dir := topicsGarden(t)
 	writeNote(t, dir, "about.md", "About.\n")
-	home := readOut(t, exportFixture(t, dir, "https://example.org"), "index.html")
-	order := []string{`href="./notes/"`, `href="./essays/"`, `href="./topics/"`, `href="./about/"`}
+	home := navOf(t, readOut(t, exportFixture(t, dir, "https://example.org"), "index.html"))
+	order := []string{`href="./writing/"`, `href="./topics/"`, `href="./about/"`}
 	last := -1
 	for _, want := range order {
 		i := strings.Index(home, want)

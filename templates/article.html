@@ -5,8 +5,7 @@
     <h1 class="note-title">{{.Title}}</h1>
     <p class="note-meta">
       <span class="item-type">{{.Type}}</span>
-      <span class="item-status" title="{{.Status}}">{{.Status}}</span>
-      <span class="note-started">started <time datetime="{{.DateStr}}">{{.DateStr}}</time></span>
+      <span class="note-started"><span class="item-status" title="{{.Status}}">{{.Status}}</span> started <time datetime="{{.DateStr}}">{{.DateStr}}</time></span>
       {{- if ne .UpdatedStr .DateStr}}
       <span class="note-edited">last edited <time datetime="{{.UpdatedStr}}">{{.UpdatedStr}}</time></span>
       {{- end}}

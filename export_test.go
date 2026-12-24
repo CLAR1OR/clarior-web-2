@@ -66,10 +66,29 @@ func readOut(t *testing.T, out, rel string) string {
 	return string(data)
 }
 
-// P2.2: notes live at /<slug>/, the type lists at /notes/ and /essays/.
-func TestExportWritesFlatNoteURLsAndTypeLists(t *testing.T) {
+// writingSectionsOf cuts /writing/ into its essays and notes sections
+// ("" when the page has no such section).
+func writingSectionsOf(page string) (essays, notes string) {
+	e := strings.Index(page, `<section class="writing-section" id="essays" data-type="essay">`)
+	n := strings.Index(page, `<section class="writing-section" id="notes" data-type="note">`)
+	switch {
+	case e >= 0 && n >= 0 && e < n:
+		return page[e:n], page[n:]
+	case e >= 0 && n < 0:
+		return page[e:], ""
+	case n >= 0 && e < 0:
+		return "", page[n:]
+	}
+	return "", "" // none, or notes before essays
+}
+
+// Notes live at /<slug>/. /writing/ has both types on one page: the essays
+// section (#essays) first, then the notes section (#notes), each with a
+// heading and its count.
+func TestExportWritesFlatNoteURLsAndWritingPage(t *testing.T) {
 	dir := t.TempDir()
 	writeNote(t, dir, "a-note.md", "---\ntitle: A Note\ndate: 2026-01-01\n---\nN.\n")
+	writeNote(t, dir, "b-note.md", "---\ntitle: B Note\ndate: 2026-01-03\n---\nN.\n")
 	writeNote(t, dir, "sub/an-essay.md", "---\ntitle: An Essay\ntype: essay\ndate: 2026-01-02\n---\nE.\n")
 	out := exportFixture(t, dir, "https://example.org")
 	if page := readOut(t, out, "a-note/index.html"); !strings.Contains(page, "<title>A Note") {
@@ -77,32 +96,79 @@ func TestExportWritesFlatNoteURLsAndTypeLists(t *testing.T) {
 	}
 	assertExists(t, out, "an-essay/index.html")
 
-	notes := readOut(t, out, "notes/index.html")
-	if !strings.Contains(notes, `href="../a-note/"`) || strings.Contains(notes, "An Essay") {
-		t.Errorf("/notes/ must list exactly the notes:\n%s", notes)
+	page := readOut(t, out, "writing/index.html")
+	for _, want := range []string{
+		`<title>writing · ruben</title>`,
+		`<body class="page-list">`,
+		`<h1 class="sr-only">writing</h1>`,
+		`<h2 class="section-title">essays <span class="count">1</span></h2>`,
+		`<h2 class="section-title">notes <span class="count">2</span></h2>`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("/writing/ lacks %s:\n%s", want, page)
+		}
 	}
-	essays := readOut(t, out, "essays/index.html")
-	if !strings.Contains(essays, `href="../an-essay/"`) || strings.Contains(essays, "A Note") {
-		t.Errorf("/essays/ must list exactly the essays:\n%s", essays)
+	for _, id := range []string{`id="essays"`, `id="notes"`} {
+		if n := strings.Count(page, id); n != 1 {
+			t.Errorf("/writing/ has %d anchors %s, want 1:\n%s", n, id, page)
+		}
+	}
+	essays, notes := writingSectionsOf(page)
+	if essays == "" || notes == "" {
+		t.Fatalf("/writing/ must have the essays section, then the notes section:\n%s", page)
+	}
+	if !strings.Contains(essays, `href="../an-essay/"`) || strings.Contains(essays, "Note") {
+		t.Errorf("the essays section must list exactly the essays:\n%s", essays)
+	}
+	if !strings.Contains(notes, `href="../a-note/"`) || !strings.Contains(notes, `href="../b-note/"`) || strings.Contains(notes, "An Essay") {
+		t.Errorf("the notes section must list exactly the notes:\n%s", notes)
 	}
 }
 
-func TestTypeListsAreSortedByUpdatedNewestFirst(t *testing.T) {
+// A type without notes has no section on /writing/.
+func TestWritingPageOmitsEmptySections(t *testing.T) {
+	page := readOut(t, exportFixture(t, fixtureDir, "https://example.org"), "writing/index.html")
+	essays, notes := writingSectionsOf(page)
+	if essays != "" || notes == "" || strings.Contains(page, "essays") {
+		t.Errorf("fixture has only notes: want a notes section and no essays section:\n%s", page)
+	}
+	if !strings.Contains(notes, "Full Note") || !strings.Contains(notes, "Bare Note") {
+		t.Errorf("the notes section lacks a note of the fixture:\n%s", notes)
+	}
+
+	dir := t.TempDir()
+	writeNote(t, dir, "about.md", "About.\n")
+	page = readOut(t, exportFixture(t, dir, "https://example.org"), "writing/index.html")
+	if strings.Contains(page, "writing-section") || !strings.Contains(page, `<p class="empty">nothing here yet.</p>`) {
+		t.Errorf("no notes at all: want an empty /writing/:\n%s", page)
+	}
+}
+
+func TestWritingSectionsAreSortedByUpdatedNewestFirst(t *testing.T) {
 	dir := t.TempDir()
 	writeNote(t, dir, "old-but-edited.md", "---\ntitle: Old Edited\ndate: 2025-01-01\nupdated: 2026-06-01\n---\nA.\n")
 	writeNote(t, dir, "newer.md", "---\ntitle: Newer\ndate: 2026-01-01\n---\nB.\n")
-	notes := readOut(t, exportFixture(t, dir, "https://example.org"), "notes/index.html")
+	writeNote(t, dir, "e-old-but-edited.md", "---\ntitle: Essay Edited\ntype: essay\ndate: 2025-01-01\nupdated: 2026-06-01\n---\nA.\n")
+	writeNote(t, dir, "e-newer.md", "---\ntitle: Essay Recent\ntype: essay\ndate: 2026-01-01\n---\nB.\n")
+	essays, notes := writingSectionsOf(readOut(t, exportFixture(t, dir, "https://example.org"), "writing/index.html"))
 	if i, j := strings.Index(notes, "Old Edited"), strings.Index(notes, "Newer"); i < 0 || j < 0 || i > j {
 		t.Errorf("want Old Edited (updated 2026-06) before Newer (2026-01):\n%s", notes)
 	}
+	if i, j := strings.Index(essays, "Essay Edited"), strings.Index(essays, "Essay Recent"); i < 0 || j < 0 || i > j {
+		t.Errorf("want Essay Edited (updated 2026-06) before Essay Recent (2026-01):\n%s", essays)
+	}
 }
 
-// Old /thoughts/<slug>/ URLs keep working through redirect stubs.
+// Old URLs keep working through redirect stubs: the type lists /notes/ and
+// /essays/ lead to their section of /writing/, /thoughts/<slug>/ to the
+// note. The canonical link names the page, without the fragment.
 func TestExportWritesRedirectStubsForOldURLs(t *testing.T) {
 	out := exportFixture(t, fixtureDir, "https://example.org")
 	cases := []struct{ rel, refresh, canonical string }{
+		{"notes/index.html", `url=../writing/#notes"`, `href="https://example.org/writing/"`},
+		{"essays/index.html", `url=../writing/#essays"`, `href="https://example.org/writing/"`},
 		{"thoughts/full/index.html", `url=../../full/"`, `href="https://example.org/full/"`},
-		{"thoughts/index.html", `url=../notes/"`, `href="https://example.org/notes/"`},
+		{"thoughts/index.html", `url=../writing/#notes"`, `href="https://example.org/writing/"`},
 		{"stories/index.html", `url=../"`, `href="https://example.org/"`},
 	}
 	for _, c := range cases {
@@ -112,6 +178,9 @@ func TestExportWritesRedirectStubsForOldURLs(t *testing.T) {
 		}
 		if !strings.Contains(page, `<link rel="canonical" `+c.canonical) {
 			t.Errorf("%s: no canonical %s:\n%s", c.rel, c.canonical, page)
+		}
+		if !strings.Contains(page, `<meta name="robots" content="noindex">`) || strings.Contains(page, "site-header") {
+			t.Errorf("%s must be a bare stub, not a page:\n%s", c.rel, page)
 		}
 	}
 }
@@ -134,6 +203,8 @@ func TestOnlyNotesFromBefore2027HaveAnOldURL(t *testing.T) {
 func TestReservedSlugAbortsExport(t *testing.T) {
 	for _, c := range []struct{ rel, content string }{
 		{"notes.md", "A note called notes.\n"},
+		{"essays.md", "A note called essays.\n"},
+		{"Writing.md", "A note called Writing.\n"},
 		{"sub/media.md", "Clashes with /media/.\n"},
 		{"x.md", "---\nslug: feed\n---\nSlug from frontmatter.\n"},
 		{"sub/home.md", "Only the top-level home.md is the intro.\n"},
@@ -166,8 +237,7 @@ func TestExportWritesSitemapAndRobots(t *testing.T) {
 	sitemap := readOut(t, out, "sitemap.xml")
 	for _, loc := range []string{
 		"<loc>https://example.org/</loc>",
-		"<loc>https://example.org/notes/</loc>",
-		"<loc>https://example.org/essays/</loc>",
+		"<loc>https://example.org/writing/</loc>",
 		"<loc>https://example.org/full/</loc>",
 		"<loc>https://example.org/about/</loc>",
 	} {
@@ -178,8 +248,10 @@ func TestExportWritesSitemapAndRobots(t *testing.T) {
 	if !strings.Contains(sitemap, "<lastmod>2026-01-15</lastmod>") {
 		t.Errorf("sitemap.xml lacks the lastmod of full (2026-01-15):\n%s", sitemap)
 	}
-	if strings.Contains(sitemap, "example.org/thoughts/") || strings.Contains(sitemap, "hidden") {
-		t.Errorf("sitemap.xml lists stubs or drafts:\n%s", sitemap)
+	for _, bad := range []string{"example.org/thoughts/", "example.org/notes/", "example.org/essays/", "example.org/stories/", "hidden"} {
+		if strings.Contains(sitemap, bad) {
+			t.Errorf("sitemap.xml lists a stub or a draft (%s):\n%s", bad, sitemap)
+		}
 	}
 	robots := readOut(t, out, "robots.txt")
 	if !strings.Contains(robots, "Sitemap: https://example.org/sitemap.xml") {
@@ -198,33 +270,56 @@ func TestExportWritesFeedCopyForOldSubscribers(t *testing.T) {
 	}
 }
 
-// The navigation links only pages that exist.
+// navOf returns the main navigation of a page.
+func navOf(t *testing.T, page string) string {
+	t.Helper()
+	i := strings.Index(page, `<nav class="site-nav"`)
+	j := strings.Index(page, `</nav>`)
+	if i < 0 || j < i {
+		t.Fatalf("page has no navigation:\n%s", page)
+	}
+	return page[i:j]
+}
+
+// The navigation links only pages that exist. Notes and essays share one
+// entry, writing, which is there as soon as one of them exists.
 func TestNavigationListsOnlyExistingPages(t *testing.T) {
-	home := readOut(t, exportFixture(t, fixtureDir, "https://example.org"), "index.html")
-	for _, want := range []string{`href="./notes/"`, `href="./about/"`} {
-		if !strings.Contains(home, want) {
-			t.Errorf("nav lacks %s:\n%s", want, home)
+	nav := navOf(t, readOut(t, exportFixture(t, fixtureDir, "https://example.org"), "index.html"))
+	for _, want := range []string{`<a href="./writing/">writing</a>`, `<a href="./about/">about</a>`} {
+		if !strings.Contains(nav, want) {
+			t.Errorf("nav lacks %s:\n%s", want, nav)
 		}
 	}
-	for _, bad := range []string{`href="./projects/"`, `href="./stories/"`, `href="./thoughts/"`, `href="./essays/"`} {
-		if strings.Contains(home, bad) {
-			t.Errorf("nav links %s, which has no content:\n%s", bad, home)
+	for _, bad := range []string{`href="./projects/"`, `href="./stories/"`, `href="./thoughts/"`, `href="./essays/"`, `href="./notes/"`, `>notes<`, `>essays<`} {
+		if strings.Contains(nav, bad) {
+			t.Errorf("nav has %s:\n%s", bad, nav)
 		}
 	}
 
+	// Only an essay: writing is there, and nothing else for the types.
 	dir := t.TempDir()
 	writeNote(t, dir, "e.md", "---\ntype: essay\n---\nE.\n")
 	writeNote(t, dir, "projects.md", "Projects page.\n")
-	home = readOut(t, exportFixture(t, dir, "https://example.org"), "index.html")
-	for _, want := range []string{`href="./essays/"`, `href="./projects/"`} {
-		if !strings.Contains(home, want) {
-			t.Errorf("nav lacks %s:\n%s", want, home)
+	nav = navOf(t, readOut(t, exportFixture(t, dir, "https://example.org"), "index.html"))
+	for _, want := range []string{`<a href="./writing/">writing</a>`, `<a href="./projects/">projects</a>`} {
+		if !strings.Contains(nav, want) {
+			t.Errorf("nav lacks %s:\n%s", want, nav)
 		}
 	}
-	for _, bad := range []string{`href="./about/"`, `href="./notes/"`} {
-		if strings.Contains(home, bad) {
-			t.Errorf("nav links %s, which does not exist here:\n%s", bad, home)
+	for _, bad := range []string{`href="./about/"`, `href="./notes/"`, `href="./essays/"`} {
+		if strings.Contains(nav, bad) {
+			t.Errorf("nav links %s, which does not exist here:\n%s", bad, nav)
 		}
+	}
+	if n := strings.Count(nav, "writing"); n != 2 { // href and label of the one entry
+		t.Errorf("want exactly one writing entry:\n%s", nav)
+	}
+
+	// Neither a note nor an essay: no writing entry.
+	empty := t.TempDir()
+	writeNote(t, empty, "about.md", "About.\n")
+	if nav = navOf(t, readOut(t, exportFixture(t, empty, "https://example.org"), "index.html")); strings.Contains(nav, "writing") {
+		t.Errorf("no notes, no writing in the nav:\n%s", nav)
 	}
 }
 

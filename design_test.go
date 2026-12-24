@@ -40,12 +40,12 @@ func TestStylesheetFontsAreEmbedded(t *testing.T) {
 }
 
 // Every page has the frame of the mockup: body.page-*, header with the
-// brand and the main navigation, main, footer.
+// brand and the main navigation, main. There is no footer.
 func TestPagesUseTheMockupFrame(t *testing.T) {
 	out := exportFixture(t, fixtureDir, "https://example.org")
 	for _, c := range []struct{ rel, body string }{
 		{"index.html", `<body class="page-home">`},
-		{"notes/index.html", `<body class="page-list">`},
+		{"writing/index.html", `<body class="page-list">`},
 		{"full/index.html", `<body class="page-note">`},
 		{"about/index.html", `<body class="page-page">`},
 		{"404.html", `<body class="page-404">`},
@@ -58,7 +58,6 @@ func TestPagesUseTheMockupFrame(t *testing.T) {
 			`>ruben</a>`,
 			`<nav class="site-nav" aria-label="main">`,
 			`<main class="site-main">`,
-			`<footer class="site-footer">`,
 		} {
 			if !strings.Contains(page, want) {
 				t.Errorf("%s lacks %s:\n%s", c.rel, want, page)
@@ -67,14 +66,51 @@ func TestPagesUseTheMockupFrame(t *testing.T) {
 	}
 }
 
+// The footer with its rss link is gone. The feed stays, and feed readers
+// still find it through the alternate link in the head of every page.
+func TestNoFooterButTheFeedIsLinkedInTheHead(t *testing.T) {
+	out := exportFixture(t, fixtureDir, "https://example.org")
+	for _, c := range []struct{ rel, feed string }{
+		{"index.html", "./feed.xml"},
+		{"writing/index.html", "../feed.xml"},
+		{"full/index.html", "../feed.xml"},
+		{"about/index.html", "../feed.xml"},
+		{"topics/testing/index.html", "../../feed.xml"},
+		{"search/index.html", "../feed.xml"},
+		{"404.html", "/feed.xml"},
+	} {
+		page := readOut(t, out, c.rel)
+		head, body, ok := strings.Cut(page, "</head>")
+		if !ok {
+			t.Fatalf("%s has no head:\n%s", c.rel, page)
+		}
+		if want := `<link rel="alternate" type="application/rss+xml" title="ruben" href="` + c.feed + `">`; !strings.Contains(head, want) {
+			t.Errorf("%s: head lacks %s:\n%s", c.rel, want, head)
+		}
+		for _, bad := range []string{"<footer", "site-footer", ">rss</a>", "feed.xml"} {
+			if strings.Contains(body, bad) {
+				t.Errorf("%s: body still has %s:\n%s", c.rel, bad, body)
+			}
+		}
+	}
+	assertExists(t, out, "feed.xml", "thoughts.xml")
+	if css := readOut(t, out, "static/css/style.css"); strings.Contains(css, "site-footer") {
+		t.Error("style.css still has the footer styles")
+	}
+}
+
 // The active section is marked with aria-current only; the "> " comes from
-// the stylesheet, not from the HTML.
+// the stylesheet, not from the HTML. A single note or essay belongs to
+// writing.
 func TestNavMarksTheActiveSection(t *testing.T) {
 	out := exportFixture(t, fixtureDir, "https://example.org")
-	for _, rel := range []string{"notes/index.html", "full/index.html"} {
+	for _, rel := range []string{"writing/index.html", "full/index.html"} {
 		page := readOut(t, out, rel)
-		if !strings.Contains(page, `aria-current="page">notes</a>`) {
-			t.Errorf("%s: notes is not marked as current:\n%s", rel, page)
+		if !strings.Contains(page, `<a href="../writing/" aria-current="page">writing</a>`) {
+			t.Errorf("%s: writing is not marked as current:\n%s", rel, page)
+		}
+		if n := strings.Count(page, "aria-current"); n != 1 {
+			t.Errorf("%s: %d entries are marked as current, want 1:\n%s", rel, n, page)
 		}
 		if strings.Contains(page, "&gt;") {
 			t.Errorf("%s: the active marker is in the HTML:\n%s", rel, page)
@@ -82,28 +118,81 @@ func TestNavMarksTheActiveSection(t *testing.T) {
 	}
 }
 
-// Lists: the status dot is its own column in front of the title.
+// statusBesideDate is the markup of the status symbol: directly in front of
+// the date of the last edit, both in one span that does not wrap.
+func statusBesideDate(status, date string) string {
+	return `<span class="item-when"><span class="item-status" title="` + status + `">` + status + `</span> ` +
+		`<time class="item-date" datetime="` + date + `">` + date + `</time></span>`
+}
+
+// Lists: the title starts the item; the status symbol stands in the meta
+// line beside the date.
 func TestListItemsFollowTheContract(t *testing.T) {
 	dir := t.TempDir()
 	writeNote(t, dir, "n.md", "---\ntitle: A Note\nstatus: budding\nblurb: what it is about\ntags: [knowledge]\ndate: 2026-01-02\n---\nShort.\n")
-	page := readOut(t, exportFixture(t, dir, "https://example.org"), "notes/index.html")
-	for _, want := range []string{
-		`<header class="page-header">`,
-		`<h1 class="page-title">notes <span class="count">1</span></h1>`,
-		`<ul class="note-list">`,
-		`<li class="note-item" data-type="note" data-status="budding">`,
-		`<p class="item-blurb">what it is about</p>`,
-		`<span class="item-read">1 min</span>`,
-		`<time class="item-date" datetime="2026-01-02">2026-01-02</time>`,
-		`<span class="item-tags"><a class="tag" href="../topics/knowledge/">knowledge</a></span>`,
+	out := exportFixture(t, dir, "https://example.org")
+	for _, c := range []struct{ rel, heading, tag string }{
+		{"writing/index.html", `<h2 class="section-title">notes <span class="count">1</span></h2>`, "../topics/knowledge/"},
+		{"topics/knowledge/index.html", `<span class="count">1</span></h1>`, "../../topics/knowledge/"},
 	} {
-		if !strings.Contains(page, want) {
-			t.Errorf("list lacks %s:\n%s", want, page)
+		page := readOut(t, out, c.rel)
+		for _, want := range []string{
+			c.heading,
+			`<ul class="note-list">`,
+			`<li class="note-item" data-type="note" data-status="budding">`,
+			`<p class="item-blurb">what it is about</p>`,
+			`<p class="item-meta"><span class="item-read">1 min</span> ` + statusBesideDate("budding", "2026-01-02") +
+				` <span class="item-tags"><a class="tag" href="` + c.tag + `">knowledge</a></span></p>`,
+		} {
+			if !strings.Contains(page, want) {
+				t.Errorf("%s lacks %s:\n%s", c.rel, want, page)
+			}
+		}
+		li := page[strings.Index(page, `<li class="note-item"`):]
+		if a, s := strings.Index(li, `class="item-title"`), strings.Index(li, `class="item-status"`); a < 0 || s < a {
+			t.Errorf("%s: the title must come first, the status after it:\n%s", c.rel, li)
+		}
+		if n := strings.Count(page, `class="item-status"`); n != 1 {
+			t.Errorf("%s: %d status symbols for one note, want 1:\n%s", c.rel, n, page)
 		}
 	}
-	li := page[strings.Index(page, `<li class="note-item"`):]
-	if s, a := strings.Index(li, `class="item-status"`), strings.Index(li, `class="item-title"`); s < 0 || a < 0 || s > a {
-		t.Errorf("item-status must come before item-title:\n%s", li)
+}
+
+// The status is one of three plant symbols drawn by the stylesheet alone:
+// an inline SVG per status as a mask, coloured grey. No growing dot, no
+// column of its own, no glyph from a font.
+func TestStatusSymbolsComeFromTheStylesheet(t *testing.T) {
+	raw, err := fs.ReadFile(staticFS, "static/css/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	css := string(raw)
+	icons := map[string]bool{}
+	for _, m := range regexp.MustCompile(`--status: url\("(data:image/svg\+xml,[^"]+)"\)`).FindAllStringSubmatch(css, -1) {
+		icons[m[1]] = true
+	}
+	if len(icons) != len(noteStatuses) {
+		t.Errorf("want %d distinct status symbols, got %d", len(noteStatuses), len(icons))
+	}
+	for _, want := range []string{
+		`[data-status="budding"] .item-status { --status:`,
+		`[data-status="evergreen"] .item-status { --status:`,
+		"-webkit-mask-image: var(--status);",
+		" mask-image: var(--status);",
+		"background-color: var(--dim);",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("style.css lacks %q", want)
+		}
+	}
+	block := css[strings.Index(css, "/* status:"):strings.Index(css, ".tag {")]
+	for _, old := range []string{"--dot", "border-radius", "var(--green)", "content:"} {
+		if strings.Contains(block, old) {
+			t.Errorf("the status styles still have %q (the growing dot)", old)
+		}
+	}
+	if strings.Contains(css, "grid-template-columns: 1.35rem") {
+		t.Error("style.css still has the status column in front of the title")
 	}
 }
 
@@ -123,9 +212,9 @@ func TestArticleFollowsTheContract(t *testing.T) {
 	}
 }
 
-// P4: the start page has the stream with a counter and below it compact
-// lists of essays and notes (newest edit first, at most 5, counter, link
-// to the full list when there are more).
+// The start page: intro, then compact lists of essays and notes (newest
+// edit first, at most 5, counter, link to the section of /writing/ when
+// there are more), then the stream with a counter.
 func TestHomeHasStreamCountAndCompactLists(t *testing.T) {
 	dir := t.TempDir()
 	for i := 0; i < 6; i++ {
@@ -134,27 +223,47 @@ func TestHomeHasStreamCountAndCompactLists(t *testing.T) {
 	}
 	writeNote(t, dir, "n1.md", "---\ntitle: Note 1\ndate: 2026-02-01\n---\nN.\n")
 	writeNote(t, dir, "n2.md", "---\ntitle: Note 2\nstatus: budding\ndate: 2026-02-02\n---\nN.\n")
+	writeNote(t, dir, "home.md", "Intro text from home.md.\n")
 	home := readOut(t, exportFixture(t, dir, "https://example.org"), "index.html")
 	for _, want := range []string{
 		`<h2 class="section-title">stream <span class="count">8</span></h2>`,
 		`<div class="home-index">`,
 		`<section class="index-block" data-type="essay">`,
-		`<h2 class="section-title"><a href="./essays/">essays</a> <span class="count">6</span></h2>`,
-		`<a class="more" href="./essays/">all essays</a>`,
+		`<h2 class="section-title"><a href="./writing/#essays">essays</a> <span class="count">6</span></h2>`,
+		`<a class="more" href="./writing/#essays">all essays</a>`,
 		`<section class="index-block" data-type="note">`,
-		`<h2 class="section-title"><a href="./notes/">notes</a> <span class="count">2</span></h2>`,
+		`<h2 class="section-title"><a href="./writing/#notes">notes</a> <span class="count">2</span></h2>`,
 		`<li class="index-item" data-type="note" data-status="budding">`,
-		`<span class="item-status" title="budding">budding</span>`,
+		statusBesideDate("budding", "2026-02-02"),
+		statusBesideDate("evergreen", "2026-01-15"),
 	} {
 		if !strings.Contains(home, want) {
 			t.Errorf("home lacks %s:\n%s", want, home)
 		}
 	}
+	for _, old := range []string{`href="./essays/"`, `href="./notes/"`} {
+		if strings.Contains(home, old) {
+			t.Errorf("home still links %s:\n%s", old, home)
+		}
+	}
+
+	// Order: intro, essays and notes, stream.
+	intro, index, stream := strings.Index(home, `<section class="intro">`), strings.Index(home, `<div class="home-index">`), strings.Index(home, `<section class="stream">`)
+	if intro < 0 || index < intro || stream < index {
+		t.Fatalf("want intro (%d), then the index (%d), then the stream (%d):\n%s", intro, index, stream, home)
+	}
+	if s := home[stream:]; strings.Contains(s, "index-block") || strings.Contains(s, "item-status") {
+		t.Errorf("the stream comes last and has no status symbol:\n%s", s)
+	}
+	if n := strings.Count(home[stream:], `class="stream-item"`); n != 8 {
+		t.Errorf("stream lists %d events, want 8", n)
+	}
+
 	i, j := strings.Index(home, `data-type="essay">`), strings.Index(home, `<section class="index-block" data-type="note">`)
 	if i < 0 || j < 0 || i > j {
 		t.Fatalf("want the essays block before the notes block:\n%s", home)
 	}
-	essays, notes := home[i:j], home[j:]
+	essays, notes := home[i:j], home[j:stream]
 	if n := strings.Count(essays, `class="index-item"`); n != 5 {
 		t.Errorf("essays block lists %d items, want 5", n)
 	}
@@ -164,8 +273,11 @@ func TestHomeHasStreamCountAndCompactLists(t *testing.T) {
 	if strings.Contains(notes, "all notes") {
 		t.Errorf("no 'all notes' link when every note is listed:\n%s", notes)
 	}
-	if s, a := strings.Index(notes, `class="item-status"`), strings.Index(notes, `class="item-title"`); s < 0 || a < 0 || s > a {
-		t.Errorf("item-status must come before item-title:\n%s", notes)
+	if a, s := strings.Index(notes, `class="item-title"`), strings.Index(notes, `class="item-status"`); a < 0 || s < a {
+		t.Errorf("the title must come first, the status after it:\n%s", notes)
+	}
+	if n := strings.Count(home[index:stream], `class="item-status"`); n != 7 {
+		t.Errorf("%d status symbols for the 7 listed notes, want one each", n)
 	}
 }
 
@@ -220,7 +332,7 @@ func TestKatexLoadsOnlyOnPagesWithMath(t *testing.T) {
 			}
 		}
 	}
-	for _, rel := range []string{"plain/index.html", "index.html", "notes/index.html", "essays/index.html", "404.html"} {
+	for _, rel := range []string{"plain/index.html", "index.html", "writing/index.html", "404.html"} {
 		if page := readOut(t, out, rel); strings.Contains(page, "katex") {
 			t.Errorf("%s has no math but loads KaTeX:\n%s", rel, page)
 		}
@@ -259,7 +371,7 @@ func TestHeadHasDescriptionOpenGraphAndFavicon(t *testing.T) {
 	for _, c := range []struct{ rel, href string }{
 		{"index.html", "./static/favicon.svg"},
 		{"with/index.html", "../static/favicon.svg"},
-		{"notes/index.html", "../static/favicon.svg"},
+		{"writing/index.html", "../static/favicon.svg"},
 	} {
 		if page := readOut(t, out, c.rel); !strings.Contains(page, `<link rel="icon" href="`+c.href+`" type="image/svg+xml">`) {
 			t.Errorf("%s lacks the favicon link to %s:\n%s", c.rel, c.href, page)
@@ -300,7 +412,7 @@ func TestNotFoundPageWorksAtAnyDepth(t *testing.T) {
 		for _, want := range []string{
 			`href="` + c.prefix + `/static/css/style.css"`,
 			`<a class="brand" href="` + c.prefix + `/">ruben</a>`,
-			`href="` + c.prefix + `/notes/"`,
+			`href="` + c.prefix + `/writing/"`,
 		} {
 			if !strings.Contains(page, want) {
 				t.Errorf("%s: 404.html lacks %s:\n%s", c.baseURL, want, page)

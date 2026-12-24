@@ -38,3 +38,23 @@ func TestReadmeDocumentsFrontmatterAndReservedSlugs(t *testing.T) {
 		documented("reserved slug", slug)
 	}
 }
+
+// The README describes the pages as they are: /writing/ with its two
+// anchors, the old list URLs as redirects, the status as a plant symbol.
+func TestReadmeDescribesWritingPageAndStatusSymbol(t *testing.T) {
+	raw, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	readme := string(raw)
+	for _, want := range []string{"| `/writing/` |", "`/writing/#notes`", "`/writing/#essays`", "plant symbol"} {
+		if !strings.Contains(readme, want) {
+			t.Errorf("README lacks %q", want)
+		}
+	}
+	for _, old := range []string{"green dot", "| `/notes/`, `/essays/` | all of one type", "above the stream"} {
+		if strings.Contains(readme, old) {
+			t.Errorf("README still says %q", old)
+		}
+	}
+}

@@ -1,0 +1,17 @@
+{{/* Pieces shared by several pages. */}}
+
+{{/* The status symbol stands directly in front of the date of the last edit. */}}
+{{define "when"}}<span class="item-when"><span class="item-status" title="{{.Status}}">{{.Status}}</span> <time class="item-date" datetime="{{.UpdatedStr}}">{{.UpdatedStr}}</time></span>{{end}}
+
+{{/* A list of notes with blurb and meta line (/writing/, a topic). */}}
+{{define "note-list"}}<ul class="note-list">
+{{- range .}}
+  <li class="note-item" data-type="{{.Type}}" data-status="{{.Status}}">
+    <a class="item-title" href="/{{.Slug}}/">{{.Title}}</a>
+    {{- with .Blurb}}
+    <p class="item-blurb">{{.}}</p>
+    {{- end}}
+    <p class="item-meta"><span class="item-read">{{.ReadingMin}} min</span> {{template "when" .}}{{with .TopicLinks}} <span class="item-tags">{{range .}}<a class="tag" href="{{.Href}}">{{.Name}}</a>{{end}}</span>{{end}}</p>
+  </li>
+{{- end}}
+</ul>{{end}}

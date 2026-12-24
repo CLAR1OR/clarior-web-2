@@ -1,0 +1,11 @@
+{{define "content"}}
+<h1 class="sr-only">writing</h1>
+{{- range .Sections}}
+<section class="writing-section" id="{{.Type}}s" data-type="{{.Type}}">
+  <h2 class="section-title">{{.Type}}s <span class="count">{{.Count}}</span></h2>
+  {{template "note-list" .Items}}
+</section>
+{{- else}}
+<p class="empty">nothing here yet.</p>
+{{- end}}
+{{end}}

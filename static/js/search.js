@@ -57,7 +57,7 @@
       li.className = "note-item";
       li.dataset.type = d.k;
       li.dataset.status = d.s;
-      li.innerHTML = '<span class="item-status"></span><a class="item-title"></a><p class="item-blurb"></p><p class="item-meta"><span class="item-type"></span></p>';
+      li.innerHTML = '<a class="item-title"></a><p class="item-blurb"></p><p class="item-meta"><span class="item-type"></span><span class="item-status"></span></p>';
       const st = li.querySelector(".item-status");
       st.textContent = st.title = d.s;
       const a = li.querySelector(".item-title");

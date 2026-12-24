@@ -3,18 +3,7 @@
   <h1 class="page-title">{{with .Parent}}<span><a href="{{.Href}}">{{.Name}}</a> / {{$.Meta.Title}}</span>{{else}}{{.Meta.Title}}{{end}} <span class="count">{{len .Articles}}</span></h1>
 </header>
 {{- if .Articles}}
-<ul class="note-list">
-{{- range .Articles}}
-  <li class="note-item" data-type="{{.Type}}" data-status="{{.Status}}">
-    <span class="item-status" title="{{.Status}}">{{.Status}}</span>
-    <a class="item-title" href="/{{.Slug}}/">{{.Title}}</a>
-    {{- with .Blurb}}
-    <p class="item-blurb">{{.}}</p>
-    {{- end}}
-    <p class="item-meta"><span class="item-read">{{.ReadingMin}} min</span> <time class="item-date" datetime="{{.UpdatedStr}}">{{.UpdatedStr}}</time>{{with .TopicLinks}} <span class="item-tags">{{range .}}<a class="tag" href="{{.Href}}">{{.Name}}</a>{{end}}</span>{{end}}</p>
-  </li>
-{{- end}}
-</ul>
+{{template "note-list" .Articles}}
 {{- else}}
 <p class="empty">nothing here yet.</p>
 {{- end}}

@@ -18,7 +18,7 @@ import (
 type Meta struct {
 	Title  string
 	Page   string // body class page-<Page>: "home" | "list" | "note" | "page" | "search" | "404"
-	Active string // "notes" | "essays" | "topics" | "about" | "projects" | "search" | ""
+	Active string // "writing" | "topics" | "about" | "projects" | "search" | ""
 	Math   bool   // the page has math and loads KaTeX
 	Desc   string // meta description (the note's blurb)
 	Nav    []NavLink
@@ -27,7 +27,7 @@ type Meta struct {
 // NavLink is one entry of the main navigation.
 type NavLink struct{ Name, Href string }
 
-// listData is the view-model of a note list (notes, essays, one topic).
+// listData is the view-model of a plain note list (one topic).
 type listData struct {
 	Meta
 	Parent   *NavLink // shown in front of the title, e.g. topics / <tag>
@@ -37,7 +37,7 @@ type listData struct {
 // reservedSlugs are top-level paths the site itself uses (or will use, or
 // used before). A note with one of these slugs would shadow a page.
 var reservedSlugs = map[string]bool{
-	"notes": true, "essays": true, "topics": true, "about": true, "projects": true,
+	"writing": true, "notes": true, "essays": true, "topics": true, "about": true, "projects": true,
 	"static": true, "media": true, "thoughts": true, "stories": true, "search": true,
 	"feed": true, "index": true, "404": true, "home": true,
 }
@@ -51,14 +51,18 @@ func hasLegacyURL(a *Article) bool { return a.Date.Before(legacyCutoff) }
 // legacyTags had tag pages under /thoughts/<tag>/ on the old site.
 var legacyTags = []string{"knowledge", "pedagogy", "essay", "short"}
 
-// legacyTagTarget is where an old tag page leads now: the type list for
-// the old type tags, else the topic, else (tag no longer used) /topics/.
+// writingHref is the section of one note type ("note", "essay") on /writing/.
+func writingHref(typ string) string { return "/writing/#" + typ + "s" }
+
+// legacyTagTarget is where an old tag page leads now: the section of
+// /writing/ for the old type tags, else the topic, else (tag no longer
+// used) /topics/.
 func legacyTagTarget(tag string, topics []Topic) string {
 	switch tag {
 	case "essay":
-		return "/essays/"
+		return writingHref("essay")
 	case "short":
-		return "/notes/"
+		return writingHref("note")
 	}
 	for _, t := range topics {
 		if t.Slug == tagSlug(tag) {
@@ -71,7 +75,7 @@ func legacyTagTarget(tag string, topics []Topic) string {
 // siteFile is one generated file: an HTML page rendered from a template
 // (kind = template name) or raw bytes (redirect stubs, feeds, sitemap).
 type siteFile struct {
-	path string // relative to the site root, e.g. "notes/index.html"
+	path string // relative to the site root, e.g. "writing/index.html"
 	kind string
 	data any
 	raw  []byte
@@ -96,10 +100,8 @@ func (f siteFile) render() ([]byte, error) {
 // navLinks lists only sections and pages that have content.
 func navLinks(s *Store, topics []Topic) []NavLink {
 	var nav []NavLink
-	for _, t := range noteTypes {
-		if len(notesOfType(s.Notes(), t)) > 0 {
-			nav = append(nav, NavLink{t + "s", "/" + t + "s/"})
-		}
+	if len(s.Notes()) > 0 {
+		nav = append(nav, NavLink{"writing", "/writing/"})
 	}
 	if len(topics) > 0 {
 		nav = append(nav, NavLink{"topics", "/topics/"})
@@ -115,28 +117,35 @@ func navLinks(s *Store, topics []Topic) []NavLink {
 // indexLimit is how many notes per type the start page lists.
 const indexLimit = 5
 
-// IndexBlock is one compact list on the start page (essays, notes).
+// IndexBlock is the list of one note type: a section of /writing/ (every
+// note) or a compact list on the start page (the newest indexLimit).
 type IndexBlock struct {
 	Type  string
-	Href  string
+	Href  string     // the type's section on /writing/
 	Count int        // all notes of the type
-	Items []*Article // the newest indexLimit
-	More  bool       // the list page has more than Items
+	Items []*Article // last updated first
+	More  bool       // /writing/ has more than Items
 }
 
-// homeIndex builds the compact lists, essays first, empty types left out.
-func homeIndex(notes []*Article) []IndexBlock {
+// writingSections builds the lists of /writing/: essays first, then notes,
+// each last updated first, empty types left out.
+func writingSections(notes []*Article) []IndexBlock {
 	var blocks []IndexBlock
 	for _, t := range []string{"essay", "note"} {
-		all := notesOfType(notes, t)
-		if len(all) == 0 {
-			continue
+		if all := notesOfType(notes, t); len(all) > 0 {
+			blocks = append(blocks, IndexBlock{Type: t, Href: writingHref(t), Count: len(all), Items: all})
 		}
-		b := IndexBlock{Type: t, Href: "/" + t + "s/", Count: len(all), Items: all}
-		if len(all) > indexLimit {
-			b.Items, b.More = all[:indexLimit], true
+	}
+	return blocks
+}
+
+// homeIndex cuts the lists of /writing/ down to the newest indexLimit each.
+func homeIndex(notes []*Article) []IndexBlock {
+	blocks := writingSections(notes)
+	for i := range blocks {
+		if b := &blocks[i]; len(b.Items) > indexLimit {
+			b.Items, b.More = b.Items[:indexLimit], true
 		}
-		blocks = append(blocks, b)
 	}
 	return blocks
 }
@@ -188,11 +197,10 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 		{path: "404.html", kind: "notfound", data: struct{ Meta }{meta("404", "404", "")}},
 		{path: "search/index.html", kind: "search", data: struct{ Meta }{meta("search", "search", "search")}},
 	}
-	for _, t := range noteTypes {
-		files = append(files, siteFile{path: t + "s/index.html", kind: "list", data: listData{
-			Meta: meta("list", t+"s", t+"s"), Articles: notesOfType(notes, t),
-		}})
-	}
+	files = append(files, siteFile{path: "writing/index.html", kind: "writing", data: struct {
+		Meta
+		Sections []IndexBlock
+	}{meta("list", "writing", "writing"), writingSections(notes)}})
 	files = append(files, siteFile{path: "topics/index.html", kind: "topics", data: struct {
 		Meta
 		Topics []Topic
@@ -203,7 +211,7 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 		}})
 	}
 	for _, a := range notes {
-		m := meta("note", a.Title, a.Type+"s")
+		m := meta("note", a.Title, "writing")
 		m.Math, m.Desc = a.Math, a.Blurb
 		files = append(files, siteFile{path: a.Slug + "/index.html", kind: "article", data: struct {
 			Meta
@@ -221,7 +229,11 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 		}
 	}
 
-	// Old URLs from the thoughts/stories sections.
+	// Old URLs: the type lists, now sections of /writing/ ...
+	for _, t := range noteTypes {
+		files = append(files, redirectStub(t+"s/index.html", writingHref(t), baseURL))
+	}
+	// ... and the thoughts/stories sections of the first site.
 	stubbed := map[string]bool{}
 	for _, a := range notes {
 		if hasLegacyURL(a) {
@@ -236,7 +248,7 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 		}
 	}
 	files = append(files,
-		redirectStub("thoughts/index.html", "/notes/", baseURL),
+		redirectStub("thoughts/index.html", writingHref("note"), baseURL),
 		redirectStub("stories/index.html", "/", baseURL),
 	)
 
@@ -252,21 +264,24 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 }
 
 // redirectStub is a page at path that sends the browser on to target
-// (root-absolute). The refresh URL is relative to the stub's own location,
-// so it works under any base path; the canonical link is absolute.
+// (root-absolute, may end in a #fragment). The refresh URL is relative to
+// the stub's own location, so it works under any base path; the canonical
+// link is absolute and names the page, without the fragment.
 func redirectStub(path, target, baseURL string) siteFile {
 	rel := strings.Repeat("../", strings.Count(path, "/")) + strings.TrimPrefix(target, "/")
 	if rel == "" {
 		rel = "./"
 	}
+	page, _, _ := strings.Cut(target, "#")
 	abs := template.HTMLEscapeString(baseURL + target)
+	canonical := template.HTMLEscapeString(baseURL + page)
 	relEsc := template.HTMLEscapeString(rel)
 	html := `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>moved</title>
-<link rel="canonical" href="` + abs + `">
+<link rel="canonical" href="` + canonical + `">
 <meta http-equiv="refresh" content="0; url=` + relEsc + `">
 <meta name="robots" content="noindex">
 </head>
@@ -282,10 +297,7 @@ func sitemap(s *Store, baseURL string, topics []Topic) []byte {
 		Loc     string `xml:"loc"`
 		LastMod string `xml:"lastmod,omitempty"`
 	}
-	urls := []url{{Loc: baseURL + "/"}}
-	for _, t := range noteTypes {
-		urls = append(urls, url{Loc: baseURL + "/" + t + "s/"})
-	}
+	urls := []url{{Loc: baseURL + "/"}, {Loc: baseURL + "/writing/"}}
 	for _, a := range s.Notes() {
 		urls = append(urls, url{Loc: baseURL + "/" + a.Slug + "/", LastMod: a.UpdatedStr()})
 	}

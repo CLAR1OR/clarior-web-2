@@ -1,6 +1,7 @@
 /* ruben: variant A "terminal, readable" (mockups/CHOICE.md, mockups/css/a-terminal.css)
  * black, mono for navigation, headings and metadata, IBM Plex Sans for reading,
- * ~66 characters per line. Status is a dot that grows with the note.
+ * ~66 characters per line. Status is a small plant symbol beside the date
+ * (sprout, budding stem, conifer).
  */
 
 @font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("/static/vendor/fonts/jetbrains-mono-400.woff2") format("woff2"); }
@@ -37,16 +38,17 @@ body {
 a { color: inherit; }
 
 /* ---------- frame ---------- */
-.site-header, .site-main, .site-footer {
+.site-header, .site-main {
   max-width: calc(var(--col) + 13rem);
   margin-inline: auto;
   padding-inline: 1.5rem;
 }
 @media (min-width: 1100px) {
-  .site-header, .site-main, .site-footer { max-width: calc(var(--col) + var(--gap) + var(--side) + 3rem); }
+  .site-header, .site-main { max-width: calc(var(--col) + var(--gap) + var(--side) + 3rem); }
 }
+.site-main { padding-bottom: 6rem; } /* the page ends here: there is no footer */
 .site-main > * { max-width: var(--col); }
-.site-main > .stream, .site-main > .home-index, .site-main > .page-header, .site-main > .note-list, .site-main > .topic-list { max-width: calc(var(--col) + 10rem); }
+.site-main > .stream, .site-main > .home-index, .site-main > .page-header, .site-main > .writing-section, .site-main > .note-list, .site-main > .topic-list { max-width: calc(var(--col) + 10rem); }
 
 .site-header {
   display: flex;
@@ -63,15 +65,6 @@ a { color: inherit; }
 .site-nav a:hover { color: var(--bright); }
 .site-nav a[aria-current="page"] { color: var(--bright); }
 .site-nav a[aria-current="page"]::before { content: "> "; color: var(--green); }
-
-.site-footer {
-  margin-top: 5rem;
-  padding-top: 1.25rem;
-  padding-bottom: 3rem;
-  font: .8rem/1.4 var(--mono);
-}
-.site-footer a { color: var(--faint); text-decoration: none; }
-.site-footer a:hover { color: var(--bright); }
 
 /* ---------- shared bits ---------- */
 .section-title, .page-title {
@@ -90,7 +83,7 @@ a { color: inherit; }
 
 .item-title { color: var(--bright); text-decoration: none; }
 .item-title:hover { text-decoration: underline; text-decoration-color: var(--green); text-underline-offset: 3px; }
-.item-type, .item-read, .item-date, .item-status, .item-tags, .note-meta, .more {
+.item-type, .item-read, .item-date, .item-when, .item-status, .item-tags, .note-meta, .more {
   font-family: var(--mono);
   font-size: .78rem;
   color: var(--dim);
@@ -100,33 +93,36 @@ a { color: inherit; }
 .item-type::after { content: "]"; color: var(--faint); }
 .item-date { color: var(--faint); }
 
-/* status: one dot that grows seedling -> budding -> evergreen.
-   The word stays in the HTML (screen readers, title tooltip), only hidden visually. */
+/* status: a small plant symbol directly in front of the date, in the grey
+   of the meta text. seedling = sprout with two leaves, budding = stem with
+   leaves and a bud, evergreen = conifer. The symbols are inline SVGs used as
+   a mask (no font or emoji needed), the colour is the background. The word
+   stays in the HTML (screen readers, title tooltip), only hidden visually. */
 .item-status {
-  --dot: .72rem;
-  position: relative;
-  top: .1rem;
+  --status: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13.5V7.5'/%3E%3Cpath fill='%23000' d='M8 7.5C5 7.5 3 6 2.5 3C5.5 3 7.5 4.5 8 7.5ZM8 7.5C11 7.5 13 6 13.5 3C10.5 3 8.5 4.5 8 7.5Z'/%3E%3C/svg%3E");
   display: inline-block;
-  width: .75rem;
-  height: .75rem;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -.2em;
   overflow: hidden;
   text-indent: 100%;
   color: transparent;
 }
-.item-status::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--dot);
-  height: var(--dot);
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: var(--green);
+[data-status="budding"] .item-status { --status: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 14.5V6'/%3E%3Cpath fill='%23000' d='M8 12.5C5 12.5 3 11 2.5 8C5.5 8 7.5 9.5 8 12.5ZM8 9.5C11 9.5 13 8 13.5 5C10.5 5 8.5 6.5 8 9.5ZM8 1C9.7 2.6 9.7 4.8 8 6C6.3 4.8 6.3 2.6 8 1Z'/%3E%3C/svg%3E"); }
+[data-status="evergreen"] .item-status { --status: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 11.5V14.5'/%3E%3Cpath fill='%23000' d='M8 1.5L4.5 6.5H6.5L3 11.5H13L9.5 6.5H11.5Z'/%3E%3C/svg%3E"); }
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+  .item-status {
+    background-color: var(--dim);
+    -webkit-mask-image: var(--status);
+    mask-image: var(--status);
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+  }
 }
-[data-status="seedling"] .item-status { --dot: .3rem; }
-[data-status="budding"] .item-status { --dot: .5rem; }
-[data-status="evergreen"] .item-status { --dot: .72rem; }
 .tag { color: var(--dim); text-decoration: none; }
 .tag::before { content: "#"; color: var(--faint); }
 a.tag:hover { color: var(--bright); }
@@ -140,7 +136,6 @@ a.tag:hover { color: var(--bright); }
 .intro { color: #bdbdbd; margin-bottom: 3.5rem; }
 .intro p { margin: 0 0 1rem; }
 
-.stream { margin-bottom: 3.5rem; }
 .stream-list, .index-list, .note-list, .backlink-list { list-style: none; margin: 0; padding: 0; }
 .stream-item {
   display: grid;
@@ -157,17 +152,8 @@ a.tag:hover { color: var(--bright); }
 .stream-item .item-read { text-align: right; }
 .stream-item .item-date { text-align: right; }
 
-.home-index { display: grid; gap: 2.5rem; }
+.home-index { display: grid; gap: 2.5rem; margin-bottom: 3.5rem; }
 @media (min-width: 700px) { .home-index { grid-template-columns: 1fr 1fr; } }
-/* status dot as its own column in front of the title */
-.index-item, .note-item {
-  display: grid;
-  grid-template-columns: 1.35rem minmax(0, 1fr);
-  align-items: baseline;
-}
-.index-item > *, .note-item > * { grid-column: 2; }
-.index-item > .item-status, .note-item > .item-status { grid-column: 1; grid-row: 1; }
-
 .index-item { padding: .3rem 0; font-size: .98rem; line-height: 1.45; }
 .index-item .item-title { display: block; }
 
@@ -179,7 +165,22 @@ a.tag:hover { color: var(--bright); }
 .note-item:last-child { border-bottom: 0; }
 .note-item .item-title { display: block; font-size: 1.1rem; font-weight: 600; line-height: 1.35; }
 .item-blurb { margin: .2rem 0 .35rem; color: #a9a9a9; font-size: 1rem; line-height: 1.5; }
-.item-meta { margin: 0; display: flex; flex-wrap: wrap; gap: .2rem 1rem; }
+.item-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1rem; }
+
+/* /writing/: essays, then notes, each a section with its own heading. The
+   page heading is only for screen readers: the sections say what is here. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.writing-section { scroll-margin-top: 1.5rem; }
+.writing-section + .writing-section { margin-top: 3rem; }
+.writing-section .section-title { margin-bottom: .25rem; }
 
 /* ---------- topics ---------- */
 .topic-list { list-style: none; margin: 0; padding: 0; font: .95rem/1.5 var(--mono); }
@@ -218,8 +219,6 @@ a.tag:hover { color: var(--bright); }
 .note-meta { margin: 0; white-space: normal; line-height: 1.8; }
 .note-meta > span { white-space: nowrap; }
 .note-meta > span + span::before { content: "·"; margin: 0 .45em 0 0; color: var(--faint); }
-.note-meta > .item-status { margin-left: .1rem; }
-.note-meta > .item-status::before, .note-meta > .item-status + span::before { content: none; }
 .note-meta time { color: var(--fg); }
 
 .note-body { counter-reset: sn; overflow-wrap: break-word; }
@@ -308,7 +307,7 @@ a.tag:hover { color: var(--bright); }
 /* ---------- small screens ---------- */
 @media (max-width: 640px) {
   body { font-size: 1.0625rem; }
-  .site-header, .site-main, .site-footer { padding-inline: 1.25rem; }
+  .site-header, .site-main { padding-inline: 1.25rem; }
   .site-header { flex-direction: column; gap: .5rem; padding-top: 1.5rem; padding-bottom: 2rem; }
   .site-nav { gap: .3rem 1rem; }
   .note-title, .note-body h1 { font-size: 1.45rem; }

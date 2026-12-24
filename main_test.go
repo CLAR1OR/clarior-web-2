@@ -37,8 +37,11 @@ func TestSiteHandlerServesTheExportedURLs(t *testing.T) {
 		code     int
 		contains string
 	}{
-		{"/", http.StatusOK, `href="/notes/"`},
-		{"/notes/", http.StatusOK, "Full Note"},
+		{"/", http.StatusOK, `href="/writing/"`},
+		{"/writing/", http.StatusOK, "Full Note"},
+		{"/writing", http.StatusMovedPermanently, ""},
+		{"/notes/", http.StatusOK, `<meta http-equiv="refresh" content="0; url=../writing/#notes">`},
+		{"/essays/", http.StatusOK, `<meta http-equiv="refresh" content="0; url=../writing/#essays">`},
 		{"/full/", http.StatusOK, "<title>Full Note"},
 		{"/full", http.StatusMovedPermanently, ""},
 		{"/thoughts/full/", http.StatusOK, `http-equiv="refresh"`},

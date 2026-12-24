@@ -51,8 +51,11 @@ private, the `_` prefix (below) is the safer brake.
 
 What the fields do:
 
-- **Status** shows as a green dot that grows with the status (seedling
-  small, evergreen big); the word is the tooltip.
+- **Status** shows as a small grey plant symbol directly in front of the
+  date: a sprout with two leaves (seedling), a stem with leaves and a bud
+  (budding), a conifer (evergreen). The word is the tooltip. In lists the
+  date is the last edit, on the note itself the symbol stands in front of
+  "started <date>". The stream on the start page has no symbol.
 - **Tags** become topics: `/topics/<tag>/`, counted on `/topics/`. Case and
   umlaut spelling do not matter (`Wissen` and `wissen` are one topic).
 - **Edits:** the publisher remembers every note in
@@ -93,7 +96,7 @@ What the fields do:
 
 | File | Becomes |
 |---|---|
-| `home.md` | intro text above the stream on the start page |
+| `home.md` | intro text at the top of the start page |
 | `about.md` | `/about/`, in the navigation |
 | `projects.md` | `/projects/`, in the navigation |
 
@@ -111,11 +114,11 @@ its navigation entry do not exist.
 
 ### Reserved slugs
 
-`notes` `essays` `topics` `about` `projects` `static` `media` `thoughts`
-`stories` `search` `feed` `index` `404` `home` are pages of the site. A note
-with one of these slugs, or two notes with the same slug, stop the publish
-with a message naming the files (HUD notification); the live site stays as it
-was until it is fixed.
+`writing` `notes` `essays` `topics` `about` `projects` `static` `media`
+`thoughts` `stories` `search` `feed` `index` `404` `home` are pages of the
+site (or redirects from old ones). A note with one of these slugs, or two
+notes with the same slug, stop the publish with a message naming the files
+(HUD notification); the live site stays as it was until it is fixed.
 
 ## Taking a note down
 
@@ -239,16 +242,22 @@ State files in `~/.local/state/clarior/`: `last-fingerprint`, `last-count`,
 
 | URL | Content |
 |---|---|
-| `/` | intro (`home.md`), stream (`+` new, `~` edited, newest 30), essays and notes (5 each) |
+| `/` | intro (`home.md`), essays and notes (5 each, last edited first), stream (`+` new, `~` edited, newest 30) |
 | `/<slug>/` | a note or essay |
-| `/notes/`, `/essays/` | all of one type, last edited first |
+| `/writing/` | all essays (`#essays`), then all notes (`#notes`), each last edited first; a type without notes has no section |
 | `/topics/`, `/topics/<tag>/` | tags with counts, notes per tag |
 | `/search/` | full-text search over a static index (`/search-index.json`); `/` focuses the field, `?q=` works as a link |
 | `/about/`, `/projects/` | only when the file exists |
-| `/feed.xml` | RSS with every note (title, link, blurb); `/thoughts.xml` is a copy for old subscribers |
+| `/feed.xml` | RSS with every note (title, link, blurb); `/thoughts.xml` is a copy for old subscribers. No visible link: feed readers find it through `<link rel="alternate">` in the head of every page |
 | `/sitemap.xml`, `/robots.txt` | for search engines |
 | `/media/<path>` | files from the folder |
+| `/notes/`, `/essays/` | redirects to `/writing/#notes` and `/writing/#essays` (the lists had their own pages before) |
 | `/thoughts/<slug>/`, `/thoughts/`, `/thoughts/<tag>/`, `/stories/` | redirects from the old site |
+
+The navigation is `writing` (as soon as one note or essay exists), `topics`
+(as soon as one tag exists), `about` and `projects` (when the file exists)
+and `search`. A note or essay marks `writing` as the current entry. There is
+no footer.
 
 ## Domain and DNS
 
