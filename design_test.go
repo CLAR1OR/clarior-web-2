@@ -286,3 +286,28 @@ func TestCodeHighlightingMatchesTheVariant(t *testing.T) {
 		t.Errorf("still github-dark:\n%s", html)
 	}
 }
+
+// GitHub Pages serves 404.html for every missing path at any depth, so its
+// links cannot be relative to the site root like the other pages'. They
+// are root-absolute, below the path of the base URL.
+func TestNotFoundPageWorksAtAnyDepth(t *testing.T) {
+	for _, c := range []struct{ baseURL, prefix string }{
+		{"https://example.org", ""},
+		{"https://example.org/blog", "/blog"},
+		{"https://example.org/blog/", "/blog"},
+	} {
+		page := readOut(t, exportFixture(t, fixtureDir, c.baseURL), "404.html")
+		for _, want := range []string{
+			`href="` + c.prefix + `/static/css/style.css"`,
+			`<a class="brand" href="` + c.prefix + `/">ruben</a>`,
+			`href="` + c.prefix + `/notes/"`,
+		} {
+			if !strings.Contains(page, want) {
+				t.Errorf("%s: 404.html lacks %s:\n%s", c.baseURL, want, page)
+			}
+		}
+		if strings.Contains(page, `="./`) || strings.Contains(page, `="../`) {
+			t.Errorf("%s: 404.html has relative links:\n%s", c.baseURL, page)
+		}
+	}
+}

@@ -64,7 +64,11 @@ func writeSite(dir, contentDir, baseURL string, store *Store) error {
 		if err != nil {
 			return err
 		}
-		if strings.HasSuffix(f.path, ".html") {
+		if f.path == "404.html" {
+			// Served by GitHub Pages for any missing path at any depth:
+			// root-absolute links below the base URL's path instead.
+			data = []byte(prefixRootLinks(string(data), basePath(baseURL)))
+		} else if strings.HasSuffix(f.path, ".html") {
 			data = []byte(rewriteRootLinks(string(data), f.depth()))
 		}
 		if err := writeFile(filepath.Join(dir, filepath.FromSlash(f.path)), data); err != nil {
@@ -146,6 +150,25 @@ func rewriteRootLinks(html string, depth int) string {
 	html = rootLinkRE.ReplaceAllString(html, `$1="`+up+`"`)
 	html = absLinkRE.ReplaceAllString(html, `${1}="`+up)
 	return html
+}
+
+// prefixRootLinks puts prefix (a path like "/blog", or "") in front of
+// root-absolute URLs.
+func prefixRootLinks(html, prefix string) string {
+	if prefix == "" {
+		return html
+	}
+	return absLinkRE.ReplaceAllString(html, `${1}="`+prefix+`/`)
+}
+
+// basePath is the path of baseURL without the trailing slash ("" at the
+// domain root).
+func basePath(baseURL string) string {
+	u, err := url.Parse(strings.TrimSpace(baseURL))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimRight(u.Path, "/")
 }
 
 // cnameFor returns the custom-domain host for GitHub Pages' CNAME file, or ""
