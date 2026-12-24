@@ -1,8 +1,9 @@
 # clarior
 
 A minimal, terminal-flavoured personal blog. White-on-black, monospace, no
-JavaScript frameworks, no tracking. Articles are plain markdown files you `scp`
-to the server; a file-watcher rebuilds within a second.
+JavaScript frameworks, no tracking. Articles are plain markdown files in one
+folder of an Obsidian vault (`GARDEN_DIR`); a timer on heimdall publishes
+changes to https://rubenheller.com within 2 to 3 minutes.
 
 ## What it does
 
@@ -18,108 +19,67 @@ to the server; a file-watcher rebuilds within a second.
 
 ## Writing
 
-Each article is a `.md` file with YAML frontmatter:
+Content lives in `GARDEN_DIR` (on heimdall:
+`/home/clarior/Syncthing/0 vault/garden/`), not in this repo. Every `.md` file
+in it (recursively) is a note. Frontmatter is optional:
 
 ```markdown
 ---
-title: On Clarity
-date: 2026-05-28
-tags: [thoughts]        # "thoughts" or "stories" decides the section
+title: On Clarity       # default: first "# heading", else the filename
+date: 2026-05-28        # default: file modification time
+tags: [knowledge]
 blurb: A one-line teaser shown in the list.
-draft: false           # true (or a future date) hides it
+draft: false            # true (or a future date) hides it
 ---
-
-# On Clarity
 
 Your words here...
 ```
 
-Layout of the content directory:
+A file with just one sentence and no frontmatter is published too.
+
+Layout of `GARDEN_DIR`:
 
 ```
-content/
+garden/
   about.md              # the /about page
-  projects.md           # the /projects page
-  thoughts/
-    on-clarity.md       # appears under /thoughts
-  stories/
-    the-cartographer.md # appears under /stories
+  on-clarity.md         # /thoughts/on-clarity/
+  images/palstek.jpg    # /media/images/palstek.jpg
+  _wip/draft.md         # never published (leading "_")
 ```
 
 Notes:
 
-- The **section** comes from the `tags` field (`thoughts` / `stories`). The
-  folder is just for your own tidiness; a thoughts article can live anywhere.
-- The **URL** is `/<section>/<slug>`, where the slug is the filename (or a
-  `slug:` field).
-- **Images**: drop them in `content/` and reference them as
-  `![alt](/media/path/to/image.png)` — anything under `content/` is served at
-  `/media/` (except the raw `.md` files).
-- **Drafts**: set `draft: true`, or give it a future `date`, to keep it hidden
-  until you're ready.
+- The **URL** is `/thoughts/<slug>/`; the slug is the filename (umlauts
+  transliterated: `Über Größe.md` → `ueber-groesse`) or a `slug:` field. A
+  `stories` tag puts a note under `/stories/` instead.
+- A leading `# heading` equal to the title is not repeated in the body.
+- **Never published:** `draft: true`, a future `date`, any file or folder
+  starting with `_` or `.`, Syncthing conflict copies (`.sync-conflict-`), and
+  Obsidian comments `%%...%%`.
+- **Media**: every other file in `GARDEN_DIR` is public under
+  `/media/<path>` (same exceptions). The folder is public, attachments too.
 
-## Run locally (Docker)
+## Local preview (server mode)
+
+```sh
+CONTENT_DIR="/home/clarior/Syncthing/0 vault/garden" ~/go-toolchain/bin/go run .
+# open http://localhost:8080, edits show up within ~1 second
+```
+
+## Run with Docker
 
 ```sh
 docker compose up --build
 # open http://localhost:8080
 ```
 
-`docker-compose.yml` bind-mounts `./content` into the container, so editing or
-adding a file under `content/` updates the live site within ~1 second.
-
-## Deploy to your server
-
-1. Copy this repo to the server (or just build the image there):
-
-   ```sh
-   git clone <repo> ~/clarior && cd ~/clarior
-   ```
-
-2. Set your domain in `docker-compose.yml`:
-
-   ```yaml
-   environment:
-     BASE_URL: "https://your-domain.tld"
-   ```
-
-3. Start it:
-
-   ```sh
-   docker compose up -d --build
-   ```
-
-4. Point your reverse proxy at `127.0.0.1:8080`. Example (Caddy):
-
-   ```
-   your-domain.tld {
-       reverse_proxy 127.0.0.1:8080
-   }
-   ```
-
-   Nginx:
-
-   ```nginx
-   location / {
-       proxy_pass http://127.0.0.1:8080;
-       proxy_set_header Host $host;
-   }
-   ```
-
-### Publishing a new post
-
-```sh
-scp my-new-post.md user@server:~/clarior/content/thoughts/
-```
-
-That's it — the watcher picks it up and the post is live on refresh. No restart,
-no rebuild command.
+`docker-compose.yml` bind-mounts `GARDEN_DIR` read-only into the container.
 
 ## Configuration
 
 | Env var       | Default                   | Purpose                              |
 |---------------|---------------------------|--------------------------------------|
-| `CONTENT_DIR` | `/content`                | Where the markdown lives             |
+| `CONTENT_DIR` | `./content`               | Where the markdown lives (`GARDEN_DIR`) |
 | `ADDR`        | `:8080`                   | Listen address                       |
 | `BASE_URL`    | `http://localhost:8080`   | Absolute base for RSS links          |
 
@@ -148,6 +108,6 @@ certificate.
 ## How it's built
 
 A single small Go binary (≈ a few MB) serves everything. Templates, CSS, fonts,
-and KaTeX are embedded into the binary at build time; only your `content/`
-directory lives outside. The runtime image is `distroless/static`, so the
+and KaTeX are embedded into the binary at build time; only `GARDEN_DIR` lives
+outside. The runtime image is `distroless/static`, so the
 container is tiny and has no shell or package manager to worry about.

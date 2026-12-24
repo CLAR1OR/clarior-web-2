@@ -9,8 +9,8 @@ services:
       - "8080:8080"
     environment:
       # Set this to your real domain so RSS links are absolute.
-      BASE_URL: "https://clarior.example.com"
+      BASE_URL: "https://rubenheller.com"
     volumes:
-      # scp your .md files (and images) into ./content on the host.
+      # GARDEN_DIR: the vault folder that holds the notes and media.
       # The file-watcher rebuilds within ~1s — just refresh the page.
-      - ./content:/content:ro
+      - "/home/clarior/Syncthing/0 vault/garden:/content:ro"

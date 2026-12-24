@@ -23,8 +23,7 @@ FROM gcr.io/distroless/static-debian12:nonroot
 
 WORKDIR /app
 COPY --from=build /out/clarior /app/clarior
-# Default content (overridden by the bind-mount in production).
-COPY --from=build /src/content /content
+# Content comes from the GARDEN_DIR bind-mount (see docker-compose.yml).
 
 ENV CONTENT_DIR=/content \
     ADDR=:8080 \

@@ -1,3 +1,0 @@
-# projects
-
-- coming soon
