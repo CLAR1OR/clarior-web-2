@@ -1,0 +1,11 @@
+[Unit]
+Description=clarior: publish the garden folder to rubenheller.com (gh-pages)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash "%h/Syncthing/1 projects/clarior-web-2/scripts/publish.sh"
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=HOME=%h
+Nice=10
+TimeoutStartSec=5min

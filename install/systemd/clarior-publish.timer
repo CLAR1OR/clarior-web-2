@@ -1,0 +1,10 @@
+[Unit]
+Description=clarior: check the garden folder every minute and publish changes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=1min
+Persistent=false
+
+[Install]
+WantedBy=timers.target
