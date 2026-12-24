@@ -16,10 +16,23 @@ func exportFixture(t *testing.T, contentDir, baseURL string) string {
 	initRenderer()
 	parseTemplates()
 	out := t.TempDir()
-	if err := exportSite(out, contentDir, baseURL); err != nil {
+	if _, err := exportSite(out, contentDir, baseURL); err != nil {
 		t.Fatalf("exportSite: %v", err)
 	}
 	return out
+}
+
+// The publisher reads the count to refuse half-synced or empty folders.
+func TestExportReturnsPublishedNoteCount(t *testing.T) {
+	initRenderer()
+	parseTemplates()
+	n, err := exportSite(t.TempDir(), fixtureDir, "https://example.org")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 2 { // full, bare; not hidden (draft), _wip/secret, the conflict copy, about (page)
+		t.Errorf("published = %d, want 2", n)
+	}
 }
 
 func assertExists(t *testing.T, out string, rels ...string) {

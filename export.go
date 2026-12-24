@@ -30,15 +30,21 @@ var (
 	cssURLRE   = regexp.MustCompile(`url\("/static/`)
 )
 
-// exportSite writes the full static site from contentDir into dir.
-// initRenderer() and parseTemplates() must have run already. baseURL is used
-// for the RSS feeds.
-func exportSite(dir, contentDir, baseURL string) error {
+// exportSite writes the full static site from contentDir into dir and
+// returns the number of published notes. initRenderer() and
+// parseTemplates() must have run already. baseURL is used for the RSS feeds.
+func exportSite(dir, contentDir, baseURL string) (int, error) {
 	store := NewStore(contentDir, baseURL)
 	if err := store.Reload(); err != nil {
-		return fmt.Errorf("load content: %w", err)
+		return 0, fmt.Errorf("load content: %w", err)
 	}
+	if err := writeSite(dir, contentDir, baseURL, store); err != nil {
+		return 0, err
+	}
+	return len(store.List("thoughts")) + len(store.List("stories")), nil
+}
 
+func writeSite(dir, contentDir, baseURL string, store *Store) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}

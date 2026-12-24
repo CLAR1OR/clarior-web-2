@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"flag"
+	"fmt"
 	"html/template"
 	"io/fs"
 	"log"
@@ -42,9 +43,11 @@ func main() {
 	parseTemplates()
 
 	if *exportDir != "" {
-		if err := exportSite(*exportDir, contentDir, baseURL); err != nil {
+		n, err := exportSite(*exportDir, contentDir, baseURL)
+		if err != nil {
 			log.Fatal(err)
 		}
+		fmt.Printf("published=%d\n", n) // read by scripts/publish.sh
 		return
 	}
 
