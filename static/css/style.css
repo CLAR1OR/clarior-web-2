@@ -202,7 +202,7 @@ a.tag:hover { color: var(--bright); }
 .note-body a:hover { text-decoration-color: var(--green); }
 .note-body em { color: #e2e2e2; }
 .note-body strong { color: var(--bright); font-weight: 600; }
-.note-body h1 { margin-top: 0; }
+.note-body h1 { margin: 0 0 1.75rem; }
 .note-body h2, .note-body h3, .note-body h4 {
   margin: 2.25rem 0 .75rem;
   font: 700 1.15rem/1.35 var(--mono);
@@ -286,6 +286,7 @@ a.tag:hover { color: var(--bright); }
   .site-header { flex-direction: column; gap: .5rem; padding-top: 1.5rem; padding-bottom: 2rem; }
   .site-nav { gap: .3rem 1rem; }
   .note-title, .note-body h1 { font-size: 1.45rem; }
+  .note-body td img { max-width: 6rem; }
   .stream-item { grid-template-columns: 1.4rem auto auto 1fr; row-gap: .05rem; padding: .45rem 0; }
   .stream-item .item-title { grid-column: 2 / -1; }
   .stream-item .item-type { grid-column: 2; }
