@@ -146,7 +146,7 @@ func cacheStatic(h http.Handler) http.Handler {
 }
 
 func parseTemplates() {
-	pages := []string{"home", "list", "article", "page", "notfound", "topics"}
+	pages := []string{"home", "list", "article", "page", "notfound", "topics", "search"}
 	templates = make(map[string]*template.Template, len(pages))
 	for _, p := range pages {
 		t := template.Must(template.ParseFS(tmplFS, "templates/base.html", "templates/"+p+".html"))

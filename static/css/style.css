@@ -189,6 +189,24 @@ a.tag:hover { color: var(--bright); }
 .topic-item .tag:hover { text-decoration: underline; text-decoration-color: var(--green); text-underline-offset: 3px; }
 .topic-item .count { margin-left: auto; }
 
+/* ---------- search ---------- */
+.search-form { margin: 0 0 2rem; }
+.search-input {
+  width: 100%;
+  padding: .6rem .8rem;
+  appearance: none;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  color: var(--bright);
+  font: 400 1rem/1.4 var(--mono);
+}
+.search-input::placeholder { color: var(--faint); }
+.search-input::-webkit-search-cancel-button { filter: grayscale(1); }
+.search-input:focus { outline: none; border-color: var(--green); }
+.site-main > .search-form, .site-main > .search-results { max-width: calc(var(--col) + 10rem); }
+.search-results mark { background: none; color: var(--bright); text-decoration: underline; text-decoration-color: var(--green); text-underline-offset: 3px; }
+
 /* ---------- article ---------- */
 .note-header { margin-bottom: 2.25rem; }
 .note-title, .note-body h1 {

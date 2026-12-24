@@ -17,8 +17,8 @@ import (
 // the <title>, the navigation and the active-menu marker.
 type Meta struct {
 	Title  string
-	Page   string // body class page-<Page>: "home" | "list" | "note" | "page" | "404"
-	Active string // "notes" | "essays" | "topics" | "about" | "projects" | ""
+	Page   string // body class page-<Page>: "home" | "list" | "note" | "page" | "search" | "404"
+	Active string // "notes" | "essays" | "topics" | "about" | "projects" | "search" | ""
 	Math   bool   // the page has math and loads KaTeX
 	Desc   string // meta description (the note's blurb)
 	Nav    []NavLink
@@ -109,7 +109,7 @@ func navLinks(s *Store, topics []Topic) []NavLink {
 			nav = append(nav, NavLink{name, "/" + name + "/"})
 		}
 	}
-	return nav
+	return append(nav, NavLink{"search", "/search/"})
 }
 
 // indexLimit is how many notes per type the start page lists.
@@ -186,6 +186,7 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 			Index  []IndexBlock
 		}{meta("home", "", ""), intro, stream, homeIndex(notes)}},
 		{path: "404.html", kind: "notfound", data: struct{ Meta }{meta("404", "404", "")}},
+		{path: "search/index.html", kind: "search", data: struct{ Meta }{meta("search", "search", "search")}},
 	}
 	for _, t := range noteTypes {
 		files = append(files, siteFile{path: t + "s/index.html", kind: "list", data: listData{
@@ -244,6 +245,7 @@ func siteFiles(s *Store, baseURL string) []siteFile {
 		siteFile{path: "feed.xml", raw: feed},
 		siteFile{path: "thoughts.xml", raw: feed}, // old subscribers
 		siteFile{path: "sitemap.xml", raw: sitemap(s, baseURL, topics)},
+		siteFile{path: "search-index.json", raw: searchIndex(notes)},
 		siteFile{path: "robots.txt", raw: []byte("User-agent: *\nAllow: /\n\nSitemap: " + baseURL + "/sitemap.xml\n")},
 	)
 	return files

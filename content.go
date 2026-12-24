@@ -30,6 +30,7 @@ type Article struct {
 	Backlinks  []Backlink
 	Tended     []time.Time // days with a substantial edit, oldest first
 	HTML       template.HTML
+	Text       string // HTML as plain text, for the search index
 	Math       bool   // HTML has math: the page loads KaTeX
 	Body       string // markdown body as rendered (comments and title H1 removed)
 
@@ -340,6 +341,7 @@ func (s *Store) Reload() error {
 			log.Printf("render %s: %v", a.rel, err)
 		}
 		a.HTML, a.links, a.Math = template.HTML(addSidenotes(string(h))), linked, hasMath(h)
+		a.Text = plainText(string(h)) // before the sidenotes: footnotes once
 	}
 	invertLinks(notes)
 
