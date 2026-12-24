@@ -318,7 +318,8 @@ func TestExportIsSelfContained(t *testing.T) {
 	assertExists(t, out,
 		"index.html",
 		"static/css/style.css",
-		"static/js/name.js",
+		"static/vendor/fonts/ibm-plex-sans-400.woff2",
+		"static/vendor/katex/katex.min.js",
 		"media/images/pixel.png",
 	)
 	css, err := os.ReadFile(filepath.Join(out, "static", "css", "style.css"))

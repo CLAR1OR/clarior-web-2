@@ -5,6 +5,8 @@ package main
 
 import (
 	"io/fs"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -172,5 +174,32 @@ func TestHomeOmitsEmptyIndexBlocks(t *testing.T) {
 	home := readOut(t, exportFixture(t, fixtureDir, "https://example.org"), "index.html")
 	if strings.Contains(home, `data-type="essay">`) || !strings.Contains(home, `<section class="index-block" data-type="note">`) {
 		t.Errorf("fixture has only notes: want a notes block and no essays block:\n%s", home)
+	}
+}
+
+// The brand is plain "ruben": no hover swap script, no landing ring.
+func TestBrandHasNoHoverEffect(t *testing.T) {
+	out := exportFixture(t, fixtureDir, "https://example.org")
+	if _, err := fs.Stat(staticFS, "static/js/name.js"); err == nil {
+		t.Error("static/js/name.js is still embedded")
+	}
+	assertMissing(t, out, "static/js/name.js")
+	css := readOut(t, out, "static/css/style.css")
+	for _, old := range []string{".ring", ".name", ".landing", ".circle", ".cursor"} {
+		if strings.Contains(css, old) {
+			t.Errorf("style.css still has the old %s styles", old)
+		}
+	}
+	if home := readOut(t, out, "index.html"); !strings.Contains(home, `<a class="brand" href="./">ruben</a>`) || strings.Contains(home, "name.js") {
+		t.Errorf("brand must be a plain link \"ruben\":\n%s", home)
+	}
+}
+
+func assertMissing(t *testing.T, out string, rels ...string) {
+	t.Helper()
+	for _, rel := range rels {
+		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(rel))); !os.IsNotExist(err) {
+			t.Errorf("%s must not be in the export (stat err = %v)", rel, err)
+		}
 	}
 }
