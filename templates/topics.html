@@ -1,0 +1,14 @@
+{{define "content"}}
+<header class="page-header">
+  <h1 class="page-title">topics <span class="count">{{len .Topics}}</span></h1>
+</header>
+{{- if .Topics}}
+<ul class="topic-list">
+{{- range .Topics}}
+  <li class="topic-item"><a class="tag" href="{{.Href}}">{{.Name}}</a> <span class="count">{{len .Notes}}</span></li>
+{{- end}}
+</ul>
+{{- else}}
+<p class="empty">nothing here yet.</p>
+{{- end}}
+{{end}}

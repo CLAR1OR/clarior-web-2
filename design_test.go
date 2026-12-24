@@ -95,7 +95,7 @@ func TestListItemsFollowTheContract(t *testing.T) {
 		`<p class="item-blurb">what it is about</p>`,
 		`<span class="item-read">1 min</span>`,
 		`<time class="item-date" datetime="2026-01-02">2026-01-02</time>`,
-		`<span class="item-tags"><span class="tag">knowledge</span></span>`,
+		`<span class="item-tags"><a class="tag" href="../topics/knowledge/">knowledge</a></span>`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("list lacks %s:\n%s", want, page)

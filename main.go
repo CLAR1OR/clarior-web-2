@@ -146,7 +146,7 @@ func cacheStatic(h http.Handler) http.Handler {
 }
 
 func parseTemplates() {
-	pages := []string{"home", "list", "article", "page", "notfound"}
+	pages := []string{"home", "list", "article", "page", "notfound", "topics"}
 	templates = make(map[string]*template.Template, len(pages))
 	for _, p := range pages {
 		t := template.Must(template.ParseFS(tmplFS, "templates/base.html", "templates/"+p+".html"))
@@ -177,10 +177,14 @@ var translit = strings.NewReplacer(
 
 // sanitizeSlug derives a URL-safe slug from a filename.
 func sanitizeSlug(name string) string {
-	base := strings.TrimSuffix(filepath.Base(name), filepath.Ext(name))
-	base = translit.Replace(strings.ToLower(base))
+	return slugify(strings.TrimSuffix(filepath.Base(name), filepath.Ext(name)))
+}
+
+// slugify turns any text into a URL-safe slug.
+func slugify(s string) string {
+	s = translit.Replace(strings.ToLower(s))
 	var b strings.Builder
-	for _, r := range base {
+	for _, r := range s {
 		switch {
 		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
 			b.WriteRune(r)

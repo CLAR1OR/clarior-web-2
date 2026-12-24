@@ -1,6 +1,6 @@
 {{define "content"}}
 <header class="page-header">
-  <h1 class="page-title">{{.Meta.Title}} <span class="count">{{len .Articles}}</span></h1>
+  <h1 class="page-title">{{with .Parent}}<span><a href="{{.Href}}">{{.Name}}</a> / {{$.Meta.Title}}</span>{{else}}{{.Meta.Title}}{{end}} <span class="count">{{len .Articles}}</span></h1>
 </header>
 {{- if .Articles}}
 <ul class="note-list">
@@ -11,7 +11,7 @@
     {{- with .Blurb}}
     <p class="item-blurb">{{.}}</p>
     {{- end}}
-    <p class="item-meta"><span class="item-read">{{.ReadingMin}} min</span> <time class="item-date" datetime="{{.UpdatedStr}}">{{.UpdatedStr}}</time>{{with .Tags}} <span class="item-tags">{{range .}}<span class="tag">{{.}}</span>{{end}}</span>{{end}}</p>
+    <p class="item-meta"><span class="item-read">{{.ReadingMin}} min</span> <time class="item-date" datetime="{{.UpdatedStr}}">{{.UpdatedStr}}</time>{{with .TopicLinks}} <span class="item-tags">{{range .}}<a class="tag" href="{{.Href}}">{{.Name}}</a>{{end}}</span>{{end}}</p>
   </li>
 {{- end}}
 </ul>

@@ -178,7 +178,7 @@ func TestExportWritesSitemapAndRobots(t *testing.T) {
 	if !strings.Contains(sitemap, "<lastmod>2026-01-15</lastmod>") {
 		t.Errorf("sitemap.xml lacks the lastmod of full (2026-01-15):\n%s", sitemap)
 	}
-	if strings.Contains(sitemap, "thoughts") || strings.Contains(sitemap, "hidden") {
+	if strings.Contains(sitemap, "example.org/thoughts/") || strings.Contains(sitemap, "hidden") {
 		t.Errorf("sitemap.xml lists stubs or drafts:\n%s", sitemap)
 	}
 	robots := readOut(t, out, "robots.txt")

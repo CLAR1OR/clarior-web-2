@@ -11,6 +11,9 @@
       <span class="note-edited">last edited <time datetime="{{.UpdatedStr}}">{{.UpdatedStr}}</time></span>
       {{- end}}
       <span class="item-read">{{.ReadingMin}} min read</span>
+      {{- with .TopicLinks}}
+      <span class="item-tags">{{range .}}<a class="tag" href="{{.Href}}">{{.Name}}</a>{{end}}</span>
+      {{- end}}
     </p>
   </header>
   <div class="note-body">
