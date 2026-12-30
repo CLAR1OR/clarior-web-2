@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>how calibrated are you? · ruben</title>
+<meta name="description" content="using brier scores to find out how accurate your predictions are">
+<meta property="og:title" content="how calibrated are you?">
+<meta property="og:type" content="article">
+<meta property="og:description" content="using brier scores to find out how accurate your predictions are">
+<link rel="icon" href="../static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../static/css/style.css">
+<link rel="alternate" type="application/rss+xml" title="ruben" href="../feed.xml">
+<link rel="stylesheet" href="../static/vendor/katex/katex.min.css">
+<script defer src="../static/vendor/katex/katex.min.js"></script>
+<script defer src="../static/vendor/katex/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}],throwOnError:false})"></script>
+</head>
+<body class="page-note">
+<header class="site-header">
+  <a class="brand" href="../">ruben</a>
+  <nav class="site-nav" aria-label="main">
+    <a href="../writing/" aria-current="page">writing</a>
+    <a href="../topics/">topics</a>
+    <a href="../about/">about</a>
+    <a href="../search/">search</a>
+  </nav>
+</header>
+<main class="site-main">
+
+<article class="note" data-type="essay" data-status="evergreen" lang="en">
+  <header class="note-header">
+    <h1 class="note-title">how calibrated are you?</h1>
+    <p class="note-meta">
+      <span class="item-type">essay</span>
+      <span class="note-started"><span class="item-status" title="evergreen">evergreen</span> started <time datetime="2026-05-11">2026-05-11</time></span>
+      <span class="item-read">5 min read</span>
+      <span class="item-tags"><a class="tag" href="../topics/knowledge/">knowledge</a></span>
+    </p>
+  </header>
+  <div class="note-body">
+<p><em>epistemic status: write up of a presentation I will give/am currently giving/gave to my flatmates</em></p>
+<h2 id="intro">Intro</h2>
+<p>In thinking about future events, we have to deal with uncertainty. We are not sure if X will happen, so we have to make a probability estimate. We have to quantify our uncertainty. Usually this happens quite coarse-grained and without a lot of thought (&ldquo;I think it likely/not likely, that&hellip;&rdquo;). Being precise about your uncertainty (e.g. &ldquo;40%&rdquo; rather than &ldquo;maybe&rdquo;) helps us think more clearly and makes our predictions falsifiable.</p>
+<p>We cannot always be right. We are working under the constraint of incomplete information and limited computation power and time, so we have to take guesses, give probabiliity estimates. While we cannot change the fact of living in an uncertain world and therefore have to keep living with our inability to always correctly predict future outcomes, we can indeed improve our calibration. Calibration here meaning the reliability of a probability estimate: if you give an estimate of 70% on 10 events, you should be correct on 7 of those events. If your guess was right on all the events, you are underconfident. Likewise, if you were right only four times, you would be overconfident. While having different real-world effects, we obviously want to be neither, nonetheless.</p>
+<p>In giving estimates, we can either give discrete probabilities for binary or categorical outcomes (e.g. yes/no, win/loss/draw), or we can use confidence intervals for a continous variable (e.g. &ldquo;how many liters of water will I drink this week?&rdquo; &ldquo;90% sure it is between 12-24 liters&rdquo;). In the following, we will focus on discrete probabilities. You can also turn any continous question into a discrete one by choosing suitable &ldquo;buckets&rdquo; of confidence intervals as discrete options.</p>
+<h2 id="scoring-rules">Scoring Rules</h2>
+<p>To measure one&rsquo;s calibration, we can use scoring rules. These generate a single numeric value based on your estimates and actual outcomes, that indicates the quality of your prediction. Over many different predictions together, they give a sense on how calibrated you are.</p>
+<p>There are an infinite number of possible scoring rules. One simple example would be the logarithmic score, where you take the natural logarithm of the probability of the event that happened. E.g. 80% guessed, ln(0.8) = -0.22. The goal is to get as close to zero as possible.</p>
+<p><span class="math display">\[\ln(p_{i})
+\]</span></p>
+<p>We now want to specifically look at one famous scoring rule which has the property of being a &ldquo;proper scoring rule&rdquo;: one where participants maximize their expected payout by reporting their true beliefs. They will always perform worse if they make a prediction that does not match their real belief. One scoring rule that satisfies this property is the so called Brier Score.</p>
+<h2 id="brier-score">Brier Score</h2>
+<p>The Brier Score is a type of quadratic scoring rule where we take the mean squared difference of a given estimate and actual outcome (it happened = 1, didn&rsquo;t happen = 0), add it up and divide by the amount of events we looked at. See the equation for it here, where N = total amount of predictions, <span class="math inline">\(f_t\)</span> = assigned probability of outcome for item t, and <span class="math inline">\(o_t\)</span> = actual outcome of item t:</p>
+<p><span class="math display">\[{\frac {1}{N}}\sum \limits _{t=1}^{N}(f_{t}-o_{t})^{2}\,\!
+\]</span></p>
+<p>If we calculate this, we get a score between 0 and 1 where we want to get as close to 0 as possible, which would mean perfect predictions. Always guessing 50% would result in a score of 0.25, always confidently picking the wrong choice would result in a score of (or close to) 1.</p>
+<p>Plotting this on a graph, we can see our calibration curves. The following image gives three example predicting behaviours - one is perfect (not achievable by humans), one is overconfident, one is underconfident. We all lean towards either over- or underconfidence, depending on personality and context.</p>
+<p><img src="../media/images/calibrationcurve.png" alt="calibrationcurve"></p>
+<h2 id="getting-calibrated">Getting calibrated</h2>
+<p>Getting more calibrated is as easy as doing more predictions and getting feedback on it, to update your world model. Some possibilities to do that:</p>
+<ul>
+<li>Confidence interval training to increase precision of knowledge. We are so bad at CIs per default, <a href="https://www.sciencedirect.com/science/article/abs/pii/S0749597808000186">studies</a> have shown that when people give a &ldquo;90% confidence interval,&rdquo; the true answer only falls inside the range about 50% of the time.  Some smart people developed a tool where you can give your confidence interval on a huge amount of questions, where you can see how calibrated you are and in the process improve the same. Try it out <a href="https://www.clearerthinking.org/tools/calibrate-your-judgment">here</a></li>
+<li>Prediction Journal. Tracking private forecasts, for example with <a href="https://cleodora.org/">Cleodora</a></li>
+<li>Prediction Markets. The same, but public, on larger questions and with the possibility to win (play)  money. See <a href="https://manifold.markets/">Manifold Markets</a>, for example</li>
+<li>Betting on stuff. Use betting as a way to draw out the real probabilities you assign on certain outcomes. Talk is cheap, and a lot of times people are overconfident in their claims, probably to have the appereance of being confident. Having something on the line that you could lose might make you reevaluate your claims and be more honest. &ldquo;Betting is a tax on bullshit&rdquo;. Use <a href="https://w.ratfr.de">this tool</a> for example to automatically calculate payoffs based on your Brier Scores</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>One way to try this out is by going through the following example questions. Give a prediction about each one and note it down in a spreadsheet or something similar. Pluspoints if you also write a short sentence for each question about your thinking behind your probability assignment. Then, after two weeks, go through the questions and note down the actual result. Calculate the Brier score, but also think about each question and your thinking. Where did it maybe go wrong?</p>
+<p>The following example questions are more tailored towards the context in which I used this introduction first, i.e. with my flatmates. You can choose different questions, e.g. by letting your favorite LLM generate some for you. Big questions about world states are good to get calibrated on objective things, but I also like to predict behavioral stuff about myself, e.g. &ldquo;will I go to the gym 3 times per week for a month&rdquo; where you can influence the outcome but which can give valuable insight into how you work.</p>
+<ol>
+<li>
+<p>Will it rain on more than half the days (&gt;7 of 14) in [city] over the next two weeks?
+Resolves via: weather.com / weather station data</p>
+</li>
+<li>
+<p>Will the highest temperature recorded in [city] over the next 14 days exceed 25°C?
+Resolves via: DWD / weather station data</p>
+</li>
+<li>
+<p>Will there be a thunderstorm in [city] at any point in the next 14 days?
+Resolves via: DWD storm records</p>
+</li>
+<li>
+<p>Will a new film top the German cinema charts (Kinocharts) this coming weekend that wasn&rsquo;t #1 last weekend?
+Resolves via: Blickpunkt:Film / kinokino.de</p>
+</li>
+<li>
+<p>Will a new album debut at #1 in the German Albumcharts (Offizielle Deutsche Charts) in the next two weeks?
+Resolves via: offiziellecharts.de</p>
+</li>
+<li>
+<p>Will any member of the flat cook a meal they have never cooked before in the next 14 days?
+Resolves via: Group honour system</p>
+</li>
+<li>
+<p>Will the flat have a spontaneous guest stay overnight at least once in the next 14 days?
+Resolves via: Group honour system</p>
+</li>
+<li>
+<p>Will anyone in the flat receive a physical letter (not a package or flyer) in the next 14 days?
+Resolves via: Check the mailbox</p>
+</li>
+<li>
+<p>Will there be a power or internet outage in the flat lasting more than 15 minutes in the next 14 days?
+Resolves via: Group memory</p>
+</li>
+<li>
+<p>Will the most-streamed song on Spotify Germany change at least once in the next 14 days?
+Resolves via: Spotify charts (charts.spotify.com)</p>
+</li>
+</ol>
+<h2 id="more--resources">More / Resources</h2>
+<ul>
+<li><a href="https://www.clearerthinking.org/tools/calibrate-your-judgment">Confidence Interval Training by Clearer Thinking</a></li>
+<li><a href="https://cleodora.org/">Cleodora (private forecasting)</a></li>
+<li><a href="https://manifold.markets/">Manifold Markets (public forecasting)</a></li>
+<li><a href="https://w.ratfr.de">Wager Calculator</a></li>
+</ul>
+
+  </div>
+</article>
+
+</main>
+</body>
+</html>

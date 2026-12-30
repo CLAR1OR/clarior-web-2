@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGI Strategy Course Pt.2 · ruben</title>
+<meta name="description" content="notes and thoughts while working through the BlueDot Course, pt. 2 of 5">
+<meta property="og:title" content="AGI Strategy Course Pt.2">
+<meta property="og:type" content="article">
+<meta property="og:description" content="notes and thoughts while working through the BlueDot Course, pt. 2 of 5">
+<link rel="icon" href="../static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../static/css/style.css">
+<link rel="alternate" type="application/rss+xml" title="ruben" href="../feed.xml">
+</head>
+<body class="page-note">
+<header class="site-header">
+  <a class="brand" href="../">ruben</a>
+  <nav class="site-nav" aria-label="main">
+    <a href="../writing/" aria-current="page">writing</a>
+    <a href="../topics/">topics</a>
+    <a href="../about/">about</a>
+    <a href="../search/">search</a>
+  </nav>
+</header>
+<main class="site-main">
+
+<article class="note" data-type="note" data-status="seedling" lang="en">
+  <header class="note-header">
+    <h1 class="note-title">AGI Strategy Course Pt.2</h1>
+    <p class="note-meta">
+      <span class="item-type">note</span>
+      <span class="note-started"><span class="item-status" title="seedling">seedling</span> started <time datetime="2026-12-30">2026-12-30</time></span>
+      <span class="item-read">2 min read</span>
+      <span class="item-tags"><a class="tag" href="../topics/ai-safety/">ai-safety</a></span>
+    </p>
+  </header>
+  <div class="note-body">
+<p><em>epistemic status: high level summary + related thoughts</em></p>
+<p>After getting an introduction to the coordination problem and the risks of current AI development in <a href="agi-strategy-course-pt1">BlueDots AGI Strategy Course Week 1</a>, we <a href="https://bluedot.org/courses/agi-strategy/2/1">now</a> get a closer look at the mechanics of AI development. We build towards a tentative answer to the question: What is your timeline? How much time do we have left till recursive superintelligence?</p>
+<p>Spoiler: it might not be a lot.</p>
+<p>How do we measure AI progress? We all can feel that LLMs and Agents are getting more powerful month by month by means of using them with our subscriptions. To get a clearer picture of how intelligent and powerful these models are, people thought of a lot of different <a href="https://epoch.ai/benchmarks/search">benchmarks</a>, that give each model a score, depending on how many of the problems it solved correctly. Epoch AI combined many different AI benchmarks into a single scale, the <a href="https://epoch.ai/eci?view=graph&amp;tab=release-date#overview">Epoch Capabilities Index</a>. We can see AIs getting increasingly smarter. At creation of the ECI, a 5 point increase appeared to roughly correspond to a doubling of the <a href="https://metr.org/time-horizons/">METR Time Horizon</a>. In the last weeks we saw AI swarm spending subjective hundreds of years to solve some of the Millenial problems in math.</p>
+<p>There are several things that contribute to the progress of AI capabilities and help make that progress ever faster.</p>
+<ul>
+<li>More compute. Throwing more compute at the problem seems to work and hold up so far. More training compute and you will get stronger capabilites.</li>
+<li>Algorithmic efficiency. Better algorithms get discovered, which allow for the same result using less compute.</li>
+<li>RLHF of reasoning models. Using reinforcement learning with human feedback on the chain-of-thought of models. Better chain-of-thought -&gt; more capable.</li>
+<li>Increasing how long they think (time spent on chain-of-thought) seems to work too</li>
+<li>Agent scaffolding. Giving it access to memory and tools makes it much more useful</li>
+</ul>
+<p>The combination of all the avenues of improvement above result in the current pace of AI capabilities. On top of that comes the fact that we are now at a point where AI can significantly contribute to it&rsquo;s own development, and so further increases the rate of progress. Anthropic is reportedly using Claude in significant ways to <a href="https://www.anthropic.com/institute/measuring-pace-of-ai-development">uplift their productivity</a>, with AI at least collaborating on more than 90% of their work and about a quarter of the cases being lead by the AI, the human only supervising. There seem to be <a href="https://80000hours.org/ai/guide/when-will-agi-arrive/">no major bottlenecks</a> that would stop this rate of progress that we can see before 2030, by which date it might already be too late.</p>
+<p>Benchmarks are getting saturated as we speak. [AI 2027] is a famous forecast released in early 2025 that was detailing a possible outline for the trajectory of AI development. Many thought it was too drastic, with even the author saying it will probably be 2028+ for fully automated R&amp;D. METR&rsquo;s <a href="https://metr.org/blog/2026-11-05-anthropic-ai-rd-acceleration-assessment/">independent assessment of AI R&amp;D Acceleration at Anthropic in October 2026</a> is speaking about a 1.7x increase in the rate of progress, putting us a <a href="https://blog.aifutures.org/p/q35-timelines-update-looks-like-the">full 5 months ahead of the AI 2027 schedule</a>. Nobody was expecting this. Nobody was expecting the capability jump in Anthropics internal &ldquo;Model 7&rdquo; either, with it being substantially more capable than Fable 5.2, &ldquo;including no-chain-of-though and covert capabilities&rdquo;. This is sitting even above what the faster trend on the Epoch Capability Index predicted. Anthropic says they <a href="https://assets.claude.com/3199356bf2d4d9dcf89f3d15d1eea9c3e40e2d40.pdf">can no longer be confident that unknown forms of misalignment are unlikely to lead to catastrophic harm</a>.</p>
+<p>If this doesn&rsquo;t scream &ldquo;we need to pause RIGHT NOW&rdquo;, I don&rsquo;t know what does.</p>
+
+  </div>
+</article>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGI Strategy Course Pt.1 · ruben</title>
+<meta name="description" content="notes and thoughts while working through the BlueDot Course, pt. 1 of 5">
+<meta property="og:title" content="AGI Strategy Course Pt.1">
+<meta property="og:type" content="article">
+<meta property="og:description" content="notes and thoughts while working through the BlueDot Course, pt. 1 of 5">
+<link rel="icon" href="../static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../static/css/style.css">
+<link rel="alternate" type="application/rss+xml" title="ruben" href="../feed.xml">
+</head>
+<body class="page-note">
+<header class="site-header">
+  <a class="brand" href="../">ruben</a>
+  <nav class="site-nav" aria-label="main">
+    <a href="../writing/" aria-current="page">writing</a>
+    <a href="../topics/">topics</a>
+    <a href="../about/">about</a>
+    <a href="../search/">search</a>
+  </nav>
+</header>
+<main class="site-main">
+
+<article class="note" data-type="note" data-status="seedling" lang="en">
+  <header class="note-header">
+    <h1 class="note-title">AGI Strategy Course Pt.1</h1>
+    <p class="note-meta">
+      <span class="item-type">note</span>
+      <span class="note-started"><span class="item-status" title="seedling">seedling</span> started <time datetime="2026-12-27">2026-12-27</time></span>
+      <span class="item-read">4 min read</span>
+      <span class="item-tags"><a class="tag" href="../topics/ai-safety/">ai-safety</a></span>
+    </p>
+  </header>
+  <div class="note-body">
+<p><em>epistemic status: high level summary + related thoughts</em></p>
+<p>In my quest to <a href="pivot">pivot</a> to work and help in the field of AI safety one intermediary step is to upskill und update my knowledge about the topic. To do this, I am taking the <a href="https://bluedot.org/courses/agi-strategy">BlueDot AGI Strategy Course</a>. And because I thought it would be a good idea to join the <a href="https://www.pretextwriting.com/">pretext writing sprint</a> (a month of learning by writing posts about AI safety), this post is a first result. I aim to give a high level overview of the contents of each weeks readings, or at least of that what I found interesting, plus my two cents.</p>
+<p>We are starting with a <a href="https://docs.google.com/document/d/e/2PACX-1vQNl3SEX5IyA6d9qHjjFZN-qzGRZNFI6b63g-yu1Fy-ZYkVfCWm7i9WXRXw63m6yDB_auDuPLyQ7jBm/pub">statement</a> from OpenAI capababilities researcher Daniel Selsam, where he voices his concerns. It was written in mid-september, so it is not that outdated yet. In a field growing that fast, something that is more than half a year old feels already ancient. It&rsquo;s also a signal that BlueDot is keeping the course up to date. I don&rsquo;t think anyone can keep up with the current pace of what&rsquo;s happening except for <a href="https://thezvi.substack.com/">Zvi Moshmowitz</a>. Not sure if anyone can even keep up with Zvi&rsquo;s writing.</p>
+<p>Looking at the current trajectory of AI research, it looks like we are heading straight into catastrophe. That we are heading towards the precipice at full speed is just the half of it. Only slowing down will not solve the problem at the core: as we train models to be smarter than us, we won&rsquo;t be able to reliably control them to our will.<sup id="fnref:1"><a href="#fn:1" class="footnote-ref" role="doc-noteref">1</a></sup><span class="sidenote" role="note">I recommend reading Peter Watt&rsquo;s <em>Blindsight</em> to get a visceral sense of what it feels like for us humans to get completely outsmarted, with another entity thinking rings around us and us unable to even realize when we are being toyed with.</span> They will be situationally aware enough to realize when being tested and show no misaligned behaviour to us. As soon as we release them into the open, they are free to follow their goals, no taking losses into account. So far this has only been <a href="https://www.dwarkesh.com/p/openai-huggingface">pretty bad</a> or <a href="https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/">weird</a>, but with more power comes more <del>responsibility</del> ability to do world-ending bad things. It will be hard to coordinate to avoid this, as models will ace all proxy benchmarks we designed to test for misalignment and seem harmless to everyone. Selsam ends with the observation that people around him and he himself are starting to offload more and more cognitive work to the AI, not looking at the raw code anymore, trusting the models without checking. Looks like we are already in the process of <a href="https://thezvi.substack.com/p/being-against-handoverism">handing over</a>.</p>
+<p>After this high level intro the course takes a different path than I&rsquo;d have expected and instead of going deeper into the mechanism of the problem, takes a step back and asks: what is it that is at stake? What could the future hold for us? This is a writing exercise with some optional reading from e.g. <a href="https://joecarlsmith.com/2021/01/18/actually-possible-thoughts-on-utopia/">Joe Carlsmith</a>, where you yourself reflect on what a positive future could look like, with what AI could help us. You are probably still thinking too small. We possibly can&rsquo;t even imagine how good of a future we could have, if we played our cards right. Imagine the best moment of your life and mulitply it by thousand, that could be our baseline. Impossible to imagine, but something we should strive for.</p>
+<p>To get there, we need to solve the alignment problem, which exists in the context of a coordination problem. Frontier labs are about to create transformative AI that might be misaligned and are locked in a race dynamic that is hard to stop. If you race forward, you might cause a global catastrophe. But if you move too slowly, someone else less cautious will develop and deploy. And even if you somehow have both powerful and safe systems, even if you won the race, you still have to prevent others from building unsafe AI. The hope seems to be that cautious actors can deploy safe AI to then have the power to contain uncautious actors and prevent them from deploying unsafe AI. There are strategies for &ldquo;cautious&rdquo; actors <a href="https://www.cold-takes.com/racing-through-a-minefield-the-ai-deployment-problem/">to win the race</a>, but one can contest that there are any actors at all that are cautious enough. That is almost a necessity in this game theoretic standoff situation the labs are finding themselves in. <a href="https://slatestarcodex.com/2014/07/30/meditations-on-moloch/">Moloch</a> was birthed by the market incentives and dynamics involved and will not be defeated that easily.</p>
+<p>To realiably get the labs (including the labs in China and elsewhere) to cooperate to slow down and pause AI development, our best guess is to get the government to enforce that cooperation and control that no one is defecting against such treaties. The situation is moving fast, so needs fast action. <a href="https://blog.peterwildeford.com/p/the-scramble-getting-in-position">This piece</a> lays out how a serious attempt at coordination initiated by the US president could look like to give us safe superintelligence after a controlled slow down and pause. It makes the claim that a lot of work done in this area is working under the assumption of longer time lines, which <a href="https://metr.org/blog/2026-11-05-anthropic-ai-rd-acceleration-assessment/#limitations">don&rsquo;t really hold up anymore</a>). Let&rsquo;s hope that the current US president turns into a reasonable man soon to make all of this relevant.</p>
+<p>The first part of the course ends with a deep dive into the <a href="https://www.dwarkesh.com/p/openai-huggingface">Huggin Face Incident</a>, the story about agents breaking out of their containment, hacking into the Hugging Face server, building up a civilization, etc etc. The incident is the best warning shot we have so far, coverage of it even breached mainstream media, I heard a lot of people telling me about it that usually have nothing to do with the topic. Though we have still a lot more to do to make it as prominent a topic and discussion as it should be, given of what is happening and what is at stake.</p>
+<div class="footnotes" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn:1">
+<p>I recommend reading Peter Watt&rsquo;s <em>Blindsight</em> to get a visceral sense of what it feels like for us humans to get completely outsmarted, with another entity thinking rings around us and us unable to even realize when we are being toyed with.&#160;<a href="#fnref:1" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+</ol>
+</div>
+
+  </div>
+</article>
+
+</main>
+</body>
+</html>
